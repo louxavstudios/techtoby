@@ -236,14 +236,23 @@
     async function saveRemoteState(next){
         next.updatedAt=Date.now();
         const payload={data:encodeState(next)};
+        let existing=null;
         try{
+            existing=await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID));
+        }catch(error){
+            if(error.status!==404) throw error;
+        }
+
+        if(existing && existing.id){
             await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID),{
                 method:'PUT',
                 headers:{'Content-Type':'application/json'},
                 body:JSON.stringify(payload)
             });
-        }catch(error){
-            if(error.status!==404) throw error;
+            return;
+        }
+
+        try{
             await fetchJson(API_BASE+'/db?'+DB_PARAMS,{
                 method:'POST',
                 headers:{'Content-Type':'application/json'},
@@ -251,11 +260,20 @@
                     id:STOCK_RECORD_ID,
                     data:payload.data,
                     owner:'',
-                    max:0,
+                    max:1,
                     collaborators:'',
                     business:'Stock Market',
                     memory:''
                 })
+            });
+        }catch(error){
+            // Another client may have created the global record between the existence
+            // check and this POST. In that case, update the record that now exists.
+            if(error.status!==409) throw error;
+            await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID),{
+                method:'PUT',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify(payload)
             });
         }
     }
