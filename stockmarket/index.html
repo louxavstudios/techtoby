@@ -176,7 +176,7 @@
     let mutationQueue = Promise.resolve();
 
     function emptyState(){
-        return {version:2,businesses:[],shareOrders:[],updatedAt:0};
+        return {version:3,businesses:[],archivedBusinesses:[],shareOrders:[],updatedAt:0};
     }
 
     function account(){
@@ -228,6 +228,7 @@
             if(!parsed || typeof parsed!=='object') return emptyState();
             if(!Array.isArray(parsed.businesses)) parsed.businesses=[];
             if(!Array.isArray(parsed.shareOrders)) parsed.shareOrders=[];
+            if(!Array.isArray(parsed.archivedBusinesses)) parsed.archivedBusinesses=[];
             return parsed;
         }catch(error){
             console.error('Could not decode Stock Market state',error);
@@ -353,6 +354,33 @@
         if(!business||!username||business.id===GI_LISTING_ID) return false;
         if(robloxId && business.ownerRobloxId) return String(business.ownerRobloxId)===robloxId;
         return String(business.ownerUsername||'').toLowerCase()===username.toLowerCase();
+    }
+
+    function archiveBusiness(state,id){
+        const index=state.businesses.findIndex(b=>String(b.id)===String(id));
+        if(index<0||!isBusinessOwner(state.businesses[index]))throw new Error('Only the registered owner can delete this business.');
+        const business=state.businesses[index];
+        const now=Date.now();
+        if(!Array.isArray(state.archivedBusinesses))state.archivedBusinesses=[];
+        state.archivedBusinesses.push({...business,deletedAt:now,deletedBy:currentUsername(),giFranchise:false});
+        state.businesses.splice(index,1);
+        (state.shareOrders||[]).forEach(order=>{
+            if(String(order.businessId)===String(id)&&order.status==='pending'){
+                order.status='cancelled';order.updatedAt=now;order.updatedBy=currentUsername();order.cancellationReason='Business deleted';
+            }
+        });
+    }
+
+    async function deleteBusiness(id,button){
+        const business=businessById(id);
+        if(!isBusinessOwner(business))return;
+        if(!confirm('Delete '+business.name+' from the Stock Market? It will be delisted and removed from GLHM if linked. Pending share requests will be cancelled. Existing settled share records and report history will be retained; any in-game obligations must be handled separately. Continue?'))return;
+        if(button)button.disabled=true;
+        try{
+            await mutateState(state=>archiveBusiness(state,id));
+            if(String(activeBusinessId)===String(id)){activeBusinessId=null;closeModal('business-modal');}
+        }catch(error){showMessage(error.message);}
+        finally{if(button)button.disabled=false;}
     }
 
     function allReports(){
@@ -806,7 +834,7 @@
     }
 
     function renderOrderRows(host,orders,business,owner){
-        const price=currentPrice(business);
+        const price=business.deletedAt?null:currentPrice(business);
         if(!orders.length){host.innerHTML='<div class="Empty">No share purchase requests yet.</div>';return;}
         orders.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).forEach(function(order){
             const row=document.createElement('div');row.className='ShareRow';
@@ -841,7 +869,7 @@
         const total={quantity:0,spent:0,pending:0,value:0,gain:0};
         let unknown=false;
         const groups=new Map();orders.forEach(o=>{if(!groups.has(o.businessId))groups.set(o.businessId,[]);groups.get(o.businessId).push(o);});
-        groups.forEach(function(list,id){const business=businessById(id);if(!business)return;const t=shareTotals(list,currentPrice(business));total.quantity+=t.quantity;total.spent+=t.spent;total.pending+=t.pending;if(t.value===null&&t.quantity)unknown=true;else{total.value+=t.value||0;total.gain+=t.gain||0;}const section=document.createElement('div');section.className='ShareRows';const title=document.createElement('button');title.className='Btn';title.textContent=business.name+' ('+business.ticker+')';title.onclick=()=>openBusinessDetail(id);section.appendChild(title);renderOrderRows(section,list,business,false);host.appendChild(section);});
+        groups.forEach(function(list,id){const business=businessById(id)||(marketState.archivedBusinesses||[]).find(b=>String(b.id)===String(id))||{id,name:'Delisted business',ticker:'',deletedAt:1,reports:[]};const t=shareTotals(list,business.deletedAt?null:currentPrice(business));total.quantity+=t.quantity;total.spent+=t.spent;total.pending+=t.pending;if(t.value===null&&t.quantity)unknown=true;else{total.value+=t.value||0;total.gain+=t.gain||0;}const section=document.createElement('div');section.className='ShareRows';const title=document.createElement('button');title.className='Btn';title.textContent=business.name+' ('+business.ticker+')'+(business.deletedAt?' · Delisted':'');if(business.deletedAt){title.disabled=true;title.title='Delisted; current value unavailable';}else title.onclick=()=>openBusinessDetail(id);section.appendChild(title);renderOrderRows(section,list,business,false);host.appendChild(section);});
         if(unknown){total.value=null;total.gain=null;}const summary=document.createElement('div');summary.innerHTML=shareSummaryHtml(total);host.prepend(summary);
     }
 
@@ -905,7 +933,7 @@
         const ownerActions=isBusinessOwner(business)?'<button class="Btn primary" onclick="openReportModal(\''+escapeHtml(business.id)+'\')"><span class="material-symbols-outlined">upload_file</span> Submit Report</button>':'';
         document.getElementById('business-detail').innerHTML=
             '<div class="DetailHero">'+logo+'<div><h2>'+escapeHtml(business.name)+' <span class="Ticker">'+escapeHtml(business.ticker||'')+'</span></h2><div class="DetailOwner">@'+escapeHtml(business.ownerUsername||'Unknown')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
-            '<div class="DetailActions">'+ownerActions+'</div>'+
+            '<div class="DetailActions">'+ownerActions+(isBusinessOwner(business)?'<button class="Btn danger" id="delete-business-button" type="button"><span class="material-symbols-outlined">delete</span> Delete Business</button>':'')+'</div>'+
             (business.giFranchise===true?'<div style="margin-bottom:10px">'+giBadge()+' <button class="Btn" id="gi-parent-button" type="button">View GLHM</button></div>':'')+
             (isAdmin()?'<div style="margin-bottom:10px"><button class="Btn" id="gi-link-button" type="button">'+(business.giFranchise===true?'Unlink from GLHM':'Link to GLHM')+'</button></div>':'')+
             '<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
@@ -917,9 +945,12 @@
         const link_button=document.getElementById('gi-link-button');
         if(link_button) link_button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,link_button);};
         renderShareBoard(business);
+        const delete_button=document.getElementById('delete-business-button');
+        if(delete_button)delete_button.onclick=()=>deleteBusiness(business.id,delete_button);
     }
 
     function openBusinessDetail(id){
+        if(!businessById(id))return;
         if(String(activeBusinessId)!==String(id))chart_view='stocks';
         renderBusinessDetail(id);
         openModal('business-modal');
