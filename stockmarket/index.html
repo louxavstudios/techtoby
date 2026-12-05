@@ -29,6 +29,7 @@
         .MobileNav{display:none}
         @media(max-width:850px){.Grid{grid-template-columns:repeat(2,minmax(0,1fr))}.Hero{grid-template-columns:1fr}.ReportRow{grid-template-columns:1fr 1fr}.ReportActions{grid-column:1/-1}.Topbar{top:8px}.BrandSub{display:none}}
         @media(max-width:600px){.Shell{width:min(100% - 18px,1180px);margin-top:9px;margin-bottom:84px}.Topbar{padding:10px 11px;border-radius:14px}.TopActions .HomeButton{display:none}.AccountChip span{display:none}.Hero h1{font-size:25px}.Grid{grid-template-columns:1fr}.FormGrid{grid-template-columns:1fr}.Field.full{grid-column:auto}.Toolbar{align-items:stretch;flex-direction:column}.Toolbar .Btn{width:100%}.ReportRow{grid-template-columns:1fr 1fr}.Modal{align-items:flex-end;padding:0}.ModalCard{max-height:92vh;border-radius:18px 18px 0 0}.MobileNav{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding:0 18px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;background:#d9d9d9;border-top:1px solid rgba(255,255,255,.55);z-index:99}.MobileNav button{border:0;background:transparent;height:52px;display:grid;place-items:center}.MobileNav .material-symbols-outlined{font-size:23px}}
+        .GiCard{border-color:rgba(95,97,232,.38)}.GiBadge{display:inline-flex;align-items:center;gap:5px;color:#4c4eb4;font-size:11px;background:rgba(95,97,232,.1);padding:5px 8px;border-radius:8px}.GiManage{display:grid;gap:7px}.GiManageRow,.GiBusinessRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.28);border-radius:10px;font-size:12px}.GiBusinessRow{text-align:left;cursor:pointer;width:100%;color:inherit}.GiManageRow span{overflow-wrap:anywhere}.GiManageRow button{flex:none}
     </style>
 </head>
 <body>
@@ -150,6 +151,11 @@
 
     // Exact Roblox usernames, case-insensitive.
     const STOCK_ADMIN_USERNAMES = ['dummtoby'];
+
+    const GI_TICKER = 'GLHM';
+    const GI_LISTING_ID = 'glhm-nonprofit';
+    const GI_BASE_POINTS = 100;
+    const GI_PROFIT_PER_POINT = 1000;
 
     let marketState = emptyState();
     let activeTab = 'market';
@@ -278,7 +284,7 @@
     }
 
     async function mutateState(mutator){
-        mutationQueue=mutationQueue.then(async function(){
+        mutationQueue=mutationQueue.catch(function(){}).then(async function(){
             const fresh=await fetchRemoteState();
             await mutator(fresh);
             await saveRemoteState(fresh);
@@ -320,13 +326,17 @@
     }
 
     function businessById(id){
+        if(String(id)===GI_LISTING_ID) return {
+            id:GI_LISTING_ID, name:'Golhem Industry', ticker:GI_TICKER, industry:'Non-profit organization',
+            ownerUsername:'dummtoby', description:'A non-profit organization whose market indicator reflects the financial performance of its linked GI franchises.', reports:[]
+        };
         return marketState.businesses.find(function(b){return String(b.id)===String(id);});
     }
 
     function isBusinessOwner(business){
         const username=currentUsername();
         const robloxId=currentRobloxId();
-        if(!business||!username) return false;
+        if(!business||!username||business.id===GI_LISTING_ID) return false;
         if(robloxId && business.ownerRobloxId) return String(business.ownerRobloxId)===robloxId;
         return String(business.ownerUsername||'').toLowerCase()===username.toLowerCase();
     }
@@ -346,6 +356,36 @@
     function latestReport(business,approvedOnly){
         const reports=(business.reports||[]).filter(function(r){return !approvedOnly||r.status==='approved';}).slice().sort(function(a,b){return Number(b.submittedAt||0)-Number(a.submittedAt||0);});
         return reports[0]||null;
+    }
+
+    function giFranchises(){
+        return marketState.businesses.filter(function(b){return b.giFranchise===true && String(b.id)!==GI_LISTING_ID;});
+    }
+
+    function giMetrics(businesses, approved_only){
+        let revenue=0, expenses=0, covered=0;
+        businesses.forEach(function(business){
+            const reports=(business.reports||[]).filter(function(report){
+                return approved_only ? report.status==='approved' : (report.status==='approved'||report.status==='pending');
+            }).sort(function(a,b){return Number(b.submittedAt||0)-Number(a.submittedAt||0);});
+            const report=reports[0];
+            if(!report) return;
+            const income=Number(report.revenue), cost=Number(report.expenses);
+            if(!Number.isFinite(income)||!Number.isFinite(cost)) return;
+            revenue+=income;
+            expenses+=cost;
+            covered++;
+        });
+        const profit=revenue-expenses;
+        return {revenue,expenses,profit,covered,points:Math.max(0,GI_BASE_POINTS+profit/GI_PROFIT_PER_POINT)};
+    }
+
+    function giPoints(value){
+        return Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+    }
+
+    function giBadge(){
+        return '<span class="GiBadge"><span class="material-symbols-outlined" style="font-size:13px">account_tree</span> GI Franchise · GLHM</span>';
     }
 
     function getTrustLabel(business){
@@ -379,26 +419,40 @@
     }
 
     function businessCardHtml(business){
+        if(business.id===GI_LISTING_ID) return giCardHtml();
         const latest=latestReport(business,true);
         const logo=business.logoUrl?'<img class="BusinessLogo" src="'+escapeHtml(business.logoUrl)+'" alt="">':'<div class="LogoPlaceholder"><span class="material-symbols-outlined">store</span></div>';
         const status=latest?'<span class="Status approved"><span class="material-symbols-outlined" style="font-size:12px">verified</span> Approved report</span>':((business.reports||[]).some(function(r){return r.status==='pending';})?'<span class="Status pending">Pending reports</span>':'<span class="Status pending">No reports</span>');
         return '<article class="BusinessCard" onclick="openBusinessDetail(\''+escapeHtml(business.id)+'\')">'+
             '<div class="BusinessHead">'+logo+'<div style="min-width:0;flex:1"><div class="BusinessName">'+escapeHtml(business.name)+'</div><div class="Ticker">'+escapeHtml(business.ticker||'')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
-            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+'</div>'+
+            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(business.giFranchise===true?'<div style="margin-top:8px">'+giBadge()+'</div>':'')+'</div>'+
             '<div class="MiniStats"><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Latest approved profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
             '<div style="display:flex;align-items:center;margin-top:11px">'+status+'<span class="Trust">'+escapeHtml(getTrustLabel(business))+'</span></div>'+
             '</article>';
     }
 
+    function giCardHtml(){
+        const franchises=giFranchises();
+        const verified=giMetrics(franchises,true);
+        const provisional=giMetrics(franchises,false);
+        return '<article class="BusinessCard GiCard" onclick="openBusinessDetail(\''+GI_LISTING_ID+'\')">'+
+            '<div class="BusinessHead"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div style="min-width:0;flex:1"><div class="BusinessName">Golhem Industry</div><div class="Ticker">GLHM · Non-profit organization</div></div></div>'+
+            '<div class="BusinessDesc">Parent organization · '+franchises.length+' linked franchise'+(franchises.length===1?'':'s')+'. No direct income.</div>'+
+            '<div class="MiniStats"><div class="MiniStat"><small>GLHM verified index</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index</small><strong>'+giPoints(provisional.points)+' pts</strong></div></div>'+
+            '<div style="margin-top:10px;font-size:11px;color:rgba(0,0,0,.55)">'+verified.covered+' of '+franchises.length+' franchises with approved data</div></article>';
+    }
+
     function renderMarket(){
         const grid=document.getElementById('market-grid');
         const search=String(document.getElementById('market-search').value||'').trim().toLowerCase();
-        const list=marketState.businesses.filter(function(b){
-            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description].join(' ').toLowerCase();
+        const list=[businessById(GI_LISTING_ID),...marketState.businesses].filter(function(b){
+            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description,b.giFranchise===true?'GI franchise GLHM Golhem Industry':''].join(' ').toLowerCase();
             return !search||hay.includes(search);
-        }).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});
+        }).sort(function(a,b){return (a.id===GI_LISTING_ID?-1:b.id===GI_LISTING_ID?1:String(a.name).localeCompare(String(b.name)));});
         grid.innerHTML=list.length?list.map(businessCardHtml).join(''):'<div class="Empty"><span class="material-symbols-outlined">query_stats</span>No registered businesses found.</div>';
     }
+
+    window.renderMarket=renderMarket;
 
     function renderMine(){
         const grid=document.getElementById('mine-grid');
@@ -472,6 +526,7 @@
         const ticker=normalizeTicker(document.getElementById('business-ticker').value,name);
         const file=document.getElementById('business-logo-file').files[0];
         if(name.length<2){document.getElementById('business-name').focus();return;}
+        if(ticker===GI_TICKER){showMessage('GLHM is reserved for Golhem Industry.');return;}
         const button=document.getElementById('register-submit');
         button.disabled=true;
         try{
@@ -573,11 +628,70 @@
             '</div>';
     }
 
+    function renderGiDetail(){
+        const franchises=giFranchises();
+        const verified=giMetrics(franchises,true);
+        const provisional=giMetrics(franchises,false);
+        const admin_controls=isAdmin()?'<div class="SectionTitle">Manage GI franchises</div><div class="GiManage" id="gi-manage-list"></div><div class="Divider"></div>':'';
+        document.getElementById('business-detail').innerHTML=
+            '<div class="DetailHero"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div><h2>Golhem Industry <span class="Ticker">GLHM</span></h2><div class="DetailOwner">Non-profit parent organization · @dummtoby</div></div></div>'+
+            '<p class="BusinessDesc" style="min-height:0">GLHM has no direct income or income reports. Its simulated market index is calculated entirely from its currently linked GI franchises.</p>'+
+            '<div class="MiniStats" style="grid-template-columns:repeat(2,1fr)"><div class="MiniStat"><small>Verified index (approved only)</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index (includes pending)</small><strong>'+giPoints(provisional.points)+' pts</strong></div><div class="MiniStat"><small>Combined approved franchise income</small><strong>'+money(verified.revenue)+'</strong></div><div class="MiniStat"><small>Combined approved franchise profit</small><strong>'+money(verified.profit)+'</strong></div></div>'+
+            '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report, regardless of reporting period. Pending reports affect only the provisional index; rejected reports are excluded. This is a simulated indicator, not a tradable share price or income of GLHM.</p>'+
+            '<div class="Divider"></div>'+admin_controls+
+            '<div class="SectionTitle">GI Franchises ('+franchises.length+')</div><div class="GiManage" id="gi-franchise-list"></div>';
+        renderGiFranchiseLists(franchises);
+    }
+
+    function renderGiFranchiseLists(franchises){
+        const list=document.getElementById('gi-franchise-list');
+        if(!franchises.length) list.innerHTML='<div class="Empty">No businesses linked to GLHM yet.</div>';
+        franchises.forEach(function(business){
+            const row=document.createElement('button');
+            row.type='button';row.className='GiBusinessRow';
+            const latest=latestReport(business,true);
+            row.textContent=business.name+' ('+business.ticker+') · '+(latest?'Approved profit: '+money(Number(latest.revenue)-Number(latest.expenses)):'No approved reports');
+            row.onclick=function(){openBusinessDetail(business.id);};
+            list.appendChild(row);
+        });
+        const manage=document.getElementById('gi-manage-list');
+        if(!manage||!isAdmin()) return;
+        if(!marketState.businesses.length) manage.textContent='No registered businesses yet.';
+        marketState.businesses.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name));}).forEach(function(business){
+            const row=document.createElement('div');row.className='GiManageRow';
+            const label=document.createElement('span');label.textContent=business.name+' ('+business.ticker+')';
+            const button=document.createElement('button');button.type='button';button.className='Btn'+(business.giFranchise===true?' danger':'');
+            button.textContent=business.giFranchise===true?'Unlink':'Link to GLHM';
+            button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,button);};
+            row.append(label,button);manage.appendChild(row);
+        });
+    }
+
+    async function setGiFranchise(business_id, linked, button){
+        if(!isAdmin()||String(business_id)===GI_LISTING_ID) return;
+        const business=businessById(business_id);
+        if(!business) return;
+        if(!confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to GLHM?':' from GLHM?'))) return;
+        if(button) button.disabled=true;
+        try{
+            await mutateState(function(state){
+                if(!isAdmin()) throw new Error('Moderator access required.');
+                const target=state.businesses.find(function(b){return String(b.id)===String(business_id);});
+                if(!target) throw new Error('Business no longer exists.');
+                target.giFranchise=linked===true;
+                target.giFranchiseUpdatedAt=Date.now();
+                target.giFranchiseUpdatedBy=currentUsername();
+            });
+        }catch(error){showMessage(error.message);}
+        finally{if(button)button.disabled=false;}
+    }
+
     function renderBusinessDetail(businessId){
         const business=businessById(businessId);
         if(!business){closeModal('business-modal');return;}
         activeBusinessId=business.id;
         document.getElementById('detail-title').textContent=business.name;
+        if(business.id===GI_LISTING_ID){renderGiDetail();return;}
         const logo=business.logoUrl?'<img class="BusinessLogo" src="'+escapeHtml(business.logoUrl)+'" alt="">':'<div class="LogoPlaceholder"><span class="material-symbols-outlined">store</span></div>';
         const reports=(business.reports||[]).slice().sort(function(a,b){return Number(b.submittedAt)-Number(a.submittedAt);});
         const approved=approvedReports(business);
@@ -586,10 +700,16 @@
         document.getElementById('business-detail').innerHTML=
             '<div class="DetailHero">'+logo+'<div><h2>'+escapeHtml(business.name)+' <span class="Ticker">'+escapeHtml(business.ticker||'')+'</span></h2><div class="DetailOwner">@'+escapeHtml(business.ownerUsername||'Unknown')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
             '<div class="DetailActions">'+ownerActions+'</div>'+
+            (business.giFranchise===true?'<div style="margin-bottom:10px">'+giBadge()+' <button class="Btn" id="gi-parent-button" type="button">View GLHM</button></div>':'')+
+            (isAdmin()?'<div style="margin-bottom:10px"><button class="Btn" id="gi-link-button" type="button">'+(business.giFranchise===true?'Unlink from GLHM':'Link to GLHM')+'</button></div>':'')+
             '<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="MiniStat"><small>Approved reports</small><strong>'+approved.length+'</strong></div><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Trust</small><strong>'+escapeHtml(getTrustLabel(business))+'</strong></div></div>'+
             '<div class="Divider"></div><div class="SectionTitle">Report History ('+reports.length+')</div>'+
             (reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>');
+        const parent_button=document.getElementById('gi-parent-button');
+        if(parent_button) parent_button.onclick=function(){openBusinessDetail(GI_LISTING_ID);};
+        const link_button=document.getElementById('gi-link-button');
+        if(link_button) link_button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,link_button);};
     }
 
     function openBusinessDetail(id){
