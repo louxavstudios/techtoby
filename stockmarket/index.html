@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../account.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#d9d9d9">
+    <title>Stock Market</title>
+    <link rel="shortcut icon" href="https://cdn.dummtoby.network/assets/100020.png" type="image/png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200">
+    <style>
+        *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Roboto,Arial,sans-serif;color:#171717;background:#d9d9d9}button,input,textarea,select{font:inherit}
+        body{min-height:100vh;background:radial-gradient(circle at 15% 10%,rgba(255,255,255,.7),transparent 30%),linear-gradient(145deg,#d6d6d6,#e7e7e7);overflow-x:hidden}
+        .Shell{width:min(1180px,calc(100% - 28px));margin:24px auto 90px}.Topbar{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.28);backdrop-filter:blur(20px);border-radius:18px;box-shadow:0 12px 35px rgba(0,0,0,.08);position:sticky;top:12px;z-index:30}
+        .Brand{display:flex;align-items:center;gap:11px;min-width:0}.Brand img{width:42px;height:42px;border-radius:12px;object-fit:cover}.BrandText{min-width:0}.BrandTitle{font-size:18px;font-weight:700}.BrandSub{font-size:11px;color:rgba(0,0,0,.45);margin-top:2px}
+        .TopActions{margin-left:auto;display:flex;align-items:center;gap:8px}.Btn{border:1px solid rgba(255,255,255,.65);background:rgba(255,255,255,.35);padding:9px 13px;border-radius:10px;cursor:pointer;color:#222;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px}.Btn:hover{background:rgba(255,255,255,.52)}.Btn.primary{background:#5f61e8;color:white;border-color:transparent}.Btn.danger{color:#b91c1c;background:rgba(239,68,68,.09)}.Btn:disabled{opacity:.45;cursor:not-allowed}.IconBtn{width:40px;padding:0}.material-symbols-outlined{font-size:19px}
+        .AccountChip{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.26);font-size:12px}.AccountChip img{width:25px;height:25px;border-radius:50%;object-fit:cover}
+        .Hero{display:grid;grid-template-columns:1.5fr .9fr;gap:16px;margin-top:18px}.Panel{border:1px solid rgba(255,255,255,.58);background:rgba(255,255,255,.26);backdrop-filter:blur(18px);border-radius:18px;padding:18px;box-shadow:0 10px 30px rgba(0,0,0,.06)}.Hero h1{font-size:31px;line-height:1.05;margin:0 0 10px}.Hero p{margin:0;color:rgba(0,0,0,.55);font-size:13px;line-height:1.6;max-width:650px}
+        .Stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}.Stat{padding:13px;border-radius:13px;background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.45)}.StatLabel{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:rgba(0,0,0,.42)}.StatValue{font-size:22px;font-weight:700;margin-top:5px}
+        .Tabs{display:flex;align-items:center;gap:7px;margin:18px 0 12px;overflow:auto;padding-bottom:2px}.Tab{border:0;background:transparent;padding:9px 13px;border-radius:10px;cursor:pointer;color:rgba(0,0,0,.55);white-space:nowrap}.Tab.active{background:rgba(255,255,255,.44);color:#222;font-weight:600}.Badge{font-size:10px;padding:3px 7px;border-radius:99px;background:rgba(0,0,0,.07);vertical-align:middle}
+        .Toolbar{display:flex;gap:9px;align-items:center;margin-bottom:12px}.Search{flex:1;position:relative}.Search input{width:100%;border:1px solid rgba(255,255,255,.6);background:rgba(255,255,255,.32);padding:11px 12px 11px 38px;border-radius:12px;outline:none}.Search span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:rgba(0,0,0,.35)}
+        .Grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.BusinessCard{border:1px solid rgba(255,255,255,.58);background:rgba(255,255,255,.29);backdrop-filter:blur(15px);border-radius:16px;padding:15px;cursor:pointer;transition:.15s transform,.15s background}.BusinessCard:hover{transform:translateY(-2px);background:rgba(255,255,255,.39)}.BusinessHead{display:flex;gap:11px;align-items:center}.BusinessLogo,.LogoPlaceholder{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}.LogoPlaceholder{display:grid;place-items:center;background:rgba(95,97,232,.1);color:#6063df}.BusinessName{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.Ticker{font-size:10px;color:rgba(0,0,0,.42);margin-top:3px}.BusinessDesc{font-size:12px;color:rgba(0,0,0,.52);line-height:1.45;margin:12px 0;min-height:34px}.MiniStats{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}.MiniStat{background:rgba(255,255,255,.26);padding:9px;border-radius:10px}.MiniStat small{display:block;color:rgba(0,0,0,.42);font-size:9px}.MiniStat strong{display:block;margin-top:3px;font-size:13px}
+        .Status{display:inline-flex;align-items:center;gap:5px;font-size:10px;padding:4px 8px;border-radius:99px}.Status.pending{background:rgba(245,158,11,.12);color:#a16207}.Status.approved{background:rgba(34,197,94,.12);color:#15803d}.Status.rejected{background:rgba(239,68,68,.12);color:#b91c1c}.Trust{margin-left:auto;font-size:10px;color:rgba(0,0,0,.42)}
+        .Empty{padding:40px 20px;text-align:center;border:1px dashed rgba(0,0,0,.12);border-radius:16px;color:rgba(0,0,0,.43);grid-column:1/-1}.Empty .material-symbols-outlined{font-size:36px;display:block;margin-bottom:7px}
+        .ModerationList,.ReportList{display:flex;flex-direction:column;gap:9px}.ReportRow{display:grid;grid-template-columns:minmax(150px,1.4fr) repeat(3,minmax(90px,.7fr)) auto;gap:10px;align-items:center;padding:12px;border-radius:13px;background:rgba(255,255,255,.28);border:1px solid rgba(255,255,255,.48)}.ReportTitle{font-weight:600;font-size:13px}.ReportMeta{font-size:10px;color:rgba(0,0,0,.43);margin-top:3px}.ReportMetric small{display:block;font-size:9px;color:rgba(0,0,0,.4)}.ReportMetric strong{font-size:12px}.ReportActions{display:flex;gap:5px}
+        .Modal{position:fixed;inset:0;background:rgba(0,0,0,.24);display:none;align-items:center;justify-content:center;padding:16px;z-index:100}.Modal.open{display:flex}.ModalCard{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:18px;border:1px solid rgba(255,255,255,.65);background:rgba(238,238,238,.93);backdrop-filter:blur(24px);box-shadow:0 30px 80px rgba(0,0,0,.22);padding:18px}.ModalHead{display:flex;align-items:center;gap:10px;margin-bottom:16px}.ModalHead h2{margin:0;font-size:18px}.ModalHead button{margin-left:auto}.FormGrid{display:grid;grid-template-columns:1fr 1fr;gap:11px}.Field{display:flex;flex-direction:column;gap:6px}.Field.full{grid-column:1/-1}.Field label{font-size:11px;font-weight:600;color:rgba(0,0,0,.6)}.Field input,.Field textarea,.Field select{width:100%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.55);padding:10px 11px;border-radius:10px;outline:none}.Field textarea{min-height:80px;resize:vertical}.Hint{font-size:10px;color:rgba(0,0,0,.42);line-height:1.45}.ModalActions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+        .DetailHero{display:flex;gap:13px;align-items:center}.DetailHero .BusinessLogo,.DetailHero .LogoPlaceholder{width:58px;height:58px;border-radius:14px}.DetailHero h2{margin:0;font-size:20px}.DetailOwner{font-size:11px;color:rgba(0,0,0,.45);margin-top:3px}.DetailActions{display:flex;gap:8px;margin:14px 0}.Divider{height:1px;background:rgba(0,0,0,.08);margin:15px 0}.SectionTitle{font-size:13px;font-weight:700;margin-bottom:9px}.EvidenceLink{font-size:10px;color:#4f46e5;text-decoration:none}.Notice{font-size:11px;line-height:1.5;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.1);color:#8a5a07;margin-bottom:12px}.Notice.info{background:rgba(59,130,246,.09);color:#315c9b}.LimitBox{font-size:10px;color:rgba(0,0,0,.48);padding:8px 10px;background:rgba(255,255,255,.3);border-radius:9px}
+        .MobileNav{display:none}
+        @media(max-width:850px){.Grid{grid-template-columns:repeat(2,minmax(0,1fr))}.Hero{grid-template-columns:1fr}.ReportRow{grid-template-columns:1fr 1fr}.ReportActions{grid-column:1/-1}.Topbar{top:8px}.BrandSub{display:none}}
+        @media(max-width:600px){.Shell{width:min(100% - 18px,1180px);margin-top:9px;margin-bottom:84px}.Topbar{padding:10px 11px;border-radius:14px}.TopActions .HomeButton{display:none}.AccountChip span{display:none}.Hero h1{font-size:25px}.Grid{grid-template-columns:1fr}.FormGrid{grid-template-columns:1fr}.Field.full{grid-column:auto}.Toolbar{align-items:stretch;flex-direction:column}.Toolbar .Btn{width:100%}.ReportRow{grid-template-columns:1fr 1fr}.Modal{align-items:flex-end;padding:0}.ModalCard{max-height:92vh;border-radius:18px 18px 0 0}.MobileNav{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding:0 18px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;background:#d9d9d9;border-top:1px solid rgba(255,255,255,.55);z-index:99}.MobileNav button{border:0;background:transparent;height:52px;display:grid;place-items:center}.MobileNav .material-symbols-outlined{font-size:23px}}
+    </style>
+</head>
+<body>
+<div class="Shell">
+    <header class="Topbar">
+        <div class="Brand">
+            <img src="https://cdn.dummtoby.network/assets/100020.png" alt="">
+            <div class="BrandText"><div class="BrandTitle">Stock Market</div><div class="BrandSub">Business reports and trusted financial history</div></div>
+        </div>
+        <div class="TopActions">
+            <div class="AccountChip" id="account-chip"><span>Guest</span></div>
+            <button class="Btn IconBtn HomeButton" type="button" onclick="location.href='../'" title="Home"><span class="material-symbols-outlined">home</span></button>
+        </div>
+    </header>
+
+    <section class="Hero">
+        <div class="Panel">
+            <h1>Business reporting, with visible trust.</h1>
+            <p>Register a Bloxburg business, publish income reports, keep a permanent report history, and distinguish moderator-approved figures from reports that are still awaiting review.</p>
+        </div>
+        <div class="Panel Stats">
+            <div class="Stat"><div class="StatLabel">Businesses</div><div class="StatValue" id="stat-businesses">0</div></div>
+            <div class="Stat"><div class="StatLabel">Reports</div><div class="StatValue" id="stat-reports">0</div></div>
+            <div class="Stat"><div class="StatLabel">Approved</div><div class="StatValue" id="stat-approved">0</div></div>
+            <div class="Stat"><div class="StatLabel">Pending</div><div class="StatValue" id="stat-pending">0</div></div>
+        </div>
+    </section>
+
+    <nav class="Tabs">
+        <button class="Tab active" data-tab="market" onclick="setTab('market')">Market</button>
+        <button class="Tab" data-tab="mine" onclick="setTab('mine')">My Businesses</button>
+        <button class="Tab" data-tab="moderation" id="moderation-tab" onclick="setTab('moderation')" hidden>Moderation <span class="Badge" id="moderation-count">0</span></button>
+    </nav>
+
+    <section id="view-market">
+        <div class="Toolbar">
+            <div class="Search"><span class="material-symbols-outlined">search</span><input id="market-search" type="search" placeholder="Search businesses, owners, industries…" oninput="renderMarket()"></div>
+            <button class="Btn primary" onclick="openRegisterBusiness()"><span class="material-symbols-outlined">add_business</span> Register Business</button>
+        </div>
+        <div class="Grid" id="market-grid"></div>
+    </section>
+
+    <section id="view-mine" hidden>
+        <div class="Toolbar"><div style="flex:1;font-size:12px;color:rgba(0,0,0,.5)">Businesses registered to your signed-in Roblox account.</div><button class="Btn primary" onclick="openRegisterBusiness()"><span class="material-symbols-outlined">add</span> Register</button></div>
+        <div class="Grid" id="mine-grid"></div>
+    </section>
+
+    <section id="view-moderation" hidden>
+        <div class="Panel">
+            <div class="SectionTitle">Pending reports</div>
+            <div class="ModerationList" id="moderation-list"></div>
+        </div>
+    </section>
+</div>
+
+<div class="Modal" id="register-modal" onclick="if(event.target===this)closeModal('register-modal')">
+    <div class="ModalCard">
+        <div class="ModalHead"><h2>Register Business</h2><button class="Btn IconBtn" onclick="closeModal('register-modal')"><span class="material-symbols-outlined">close</span></button></div>
+        <div class="Notice info">The signed-in Roblox account becomes the registered owner. One account can register multiple businesses.</div>
+        <div class="FormGrid">
+            <div class="Field"><label>Business Name</label><input id="business-name" maxlength="60" placeholder="Business name"></div>
+            <div class="Field"><label>Ticker</label><input id="business-ticker" maxlength="5" placeholder="2–5 letters"></div>
+            <div class="Field"><label>Industry</label><input id="business-industry" maxlength="40" placeholder="Restaurant, retail, services…"></div>
+            <div class="Field"><label>Business Logo <span style="font-weight:400">(optional)</span></label><input id="business-logo-file" type="file" accept="image/png,image/jpeg,image/webp,image/gif"></div>
+            <div class="Field full"><label>Description <span style="font-weight:400">(optional)</span></label><textarea id="business-description" maxlength="500" placeholder="Describe the business"></textarea></div>
+        </div>
+        <div class="ModalActions"><button class="Btn" onclick="closeModal('register-modal')">Cancel</button><button class="Btn primary" id="register-submit" onclick="registerBusiness()">Register Business</button></div>
+    </div>
+</div>
+
+<div class="Modal" id="report-modal" onclick="if(event.target===this)closeModal('report-modal')">
+    <div class="ModalCard">
+        <div class="ModalHead"><h2>Submit Income Report</h2><button class="Btn IconBtn" onclick="closeModal('report-modal')"><span class="material-symbols-outlined">close</span></button></div>
+        <div class="Notice">Reports are published immediately as <strong>Pending</strong>. Moderator approval marks the report as a trusted source; approval is not required for the report to remain visible.</div>
+        <div class="LimitBox" id="report-limit-box"></div>
+        <input id="report-business-id" type="hidden">
+        <div class="FormGrid" style="margin-top:12px">
+            <div class="Field"><label>Reporting Period</label><input id="report-period" maxlength="50" placeholder="e.g. November 2026"></div>
+            <div class="Field"><label>Income / Revenue ($)</label><input id="report-revenue" type="number" min="0" step="1" placeholder="0"></div>
+            <div class="Field"><label>Expenses ($)</label><input id="report-expenses" type="number" min="0" step="1" placeholder="0"></div>
+            <div class="Field"><label>Evidence <span style="font-weight:400">(optional)</span></label><input id="report-evidence" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"></div>
+            <div class="Field full"><label>Notes <span style="font-weight:400">(optional)</span></label><textarea id="report-notes" maxlength="800" placeholder="Context, one-time expenses, unusual events…"></textarea></div>
+        </div>
+        <div class="ModalActions"><button class="Btn" onclick="closeModal('report-modal')">Cancel</button><button class="Btn primary" id="report-submit" onclick="submitReport()">Submit Report</button></div>
+    </div>
+</div>
+
+<div class="Modal" id="business-modal" onclick="if(event.target===this)closeModal('business-modal')">
+    <div class="ModalCard" style="width:min(720px,100%)">
+        <div class="ModalHead"><h2 id="detail-title">Business</h2><button class="Btn IconBtn" onclick="closeModal('business-modal')"><span class="material-symbols-outlined">close</span></button></div>
+        <div id="business-detail"></div>
+    </div>
+</div>
+
+<div class="Modal" id="moderate-modal" onclick="if(event.target===this)closeModal('moderate-modal')">
+    <div class="ModalCard">
+        <div class="ModalHead"><h2>Moderate Report</h2><button class="Btn IconBtn" onclick="closeModal('moderate-modal')"><span class="material-symbols-outlined">close</span></button></div>
+        <input id="moderate-business-id" type="hidden"><input id="moderate-report-id" type="hidden">
+        <div class="Field"><label>Moderator Note <span style="font-weight:400">(optional)</span></label><textarea id="moderator-note" maxlength="500" placeholder="Reason or verification note"></textarea></div>
+        <div class="ModalActions"><button class="Btn danger" onclick="moderateReport('rejected')"><span class="material-symbols-outlined">close</span> Reject</button><button class="Btn primary" onclick="moderateReport('approved')"><span class="material-symbols-outlined">verified</span> Approve</button></div>
+    </div>
+</div>
+
+<nav class="MobileNav">
+    <button onclick="history.length>1?history.back():location.href='../'" aria-label="Back"><span class="material-symbols-outlined">arrow_back_ios_new</span></button>
+    <button onclick="location.href='../'" aria-label="Home"><span class="material-symbols-outlined">home</span></button>
+    <button onclick="location.href='../#opened-apps'" aria-label="Opened apps"><span class="material-symbols-outlined">select_window</span></button>
+</nav>
+
+<script>
+(function(){
+    'use strict';
+
+    const API_BASE = 'https://api.louxav.com';
+    const DB_PARAMS = 'db=techtoby&table=sessions';
+    const STOCK_RECORD_ID = 'stockmarket';
+    const REPORT_LIMIT_PER_24_HOURS = 3;
+    const MAX_EVIDENCE_BYTES = 8 * 1024 * 1024;
+
+    // Exact Roblox usernames, case-insensitive.
+    // Populate this list once the site owner provides the moderator usernames.
+    const STOCK_ADMIN_USERNAMES = [];
+
+    let marketState = emptyState();
+    let activeTab = 'market';
+    let activeBusinessId = null;
+    let mutationQueue = Promise.resolve();
+
+    function emptyState(){
+        return {version:1,businesses:[],updatedAt:0};
+    }
+
+    function account(){
+        return window.TechtobyAccount && window.TechtobyAccount.current ? window.TechtobyAccount.current() : null;
+    }
+
+    function currentUsername(){
+        return String(account() && account().username || '').trim();
+    }
+
+    function currentRobloxId(){
+        const a=account();
+        return a && (a.robloxId || a.roblox_id || a.id) ? String(a.robloxId || a.roblox_id || a.id) : '';
+    }
+
+    function isAdmin(){
+        const username=currentUsername().toLowerCase();
+        return !!username && STOCK_ADMIN_USERNAMES.some(function(name){return String(name).toLowerCase()===username;});
+    }
+
+    function escapeHtml(value){
+        const div=document.createElement('div');
+        div.textContent=value==null?'':String(value);
+        return div.innerHTML;
+    }
+
+    function money(value){
+        return '$'+Number(value||0).toLocaleString(undefined,{maximumFractionDigits:2});
+    }
+
+    function formatDate(value){
+        if(!value) return '—';
+        const d=new Date(value);
+        return Number.isNaN(d.getTime())?'—':d.toLocaleString();
+    }
+
+    function randomId(prefix){
+        return prefix+'_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2,9);
+    }
+
+    function encodeState(value){
+        return btoa(unescape(encodeURIComponent(JSON.stringify(value))));
+    }
+
+    function decodeState(value){
+        if(!value) return emptyState();
+        try{
+            const parsed=JSON.parse(decodeURIComponent(escape(atob(value))));
+            if(!parsed || typeof parsed!=='object') return emptyState();
+            if(!Array.isArray(parsed.businesses)) parsed.businesses=[];
+            return parsed;
+        }catch(error){
+            console.error('Could not decode Stock Market state',error);
+            return emptyState();
+        }
+    }
+
+    async function fetchJson(url,options){
+        const response=await fetch(url,options);
+        const body=await response.json().catch(function(){return {};});
+        if(!response.ok) throw Object.assign(new Error(body.error||body.message||('Request failed ('+response.status+')')),{status:response.status});
+        return body;
+    }
+
+    async function fetchRemoteState(){
+        try{
+            const record=await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID));
+            return decodeState(record && record.data);
+        }catch(error){
+            if(error.status===404) return emptyState();
+            throw error;
+        }
+    }
+
+    async function saveRemoteState(next){
+        next.updatedAt=Date.now();
+        const payload={data:encodeState(next)};
+        try{
+            await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID),{
+                method:'PUT',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify(payload)
+            });
+        }catch(error){
+            if(error.status!==404) throw error;
+            await fetchJson(API_BASE+'/db?'+DB_PARAMS,{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({
+                    id:STOCK_RECORD_ID,
+                    data:payload.data,
+                    owner:'',
+                    max:0,
+                    collaborators:'',
+                    business:'Stock Market',
+                    memory:''
+                })
+            });
+        }
+    }
+
+    async function mutateState(mutator){
+        mutationQueue=mutationQueue.then(async function(){
+            const fresh=await fetchRemoteState();
+            await mutator(fresh);
+            await saveRemoteState(fresh);
+            marketState=fresh;
+            renderAll();
+        });
+        return mutationQueue;
+    }
+
+    async function uploadAsset(file){
+        if(!file) return '';
+        if(file.size>MAX_EVIDENCE_BYTES) throw new Error('File must be 8 MB or smaller.');
+        const extension=(file.name.split('.').pop()||'bin').toLowerCase();
+        const response=await fetch(API_BASE+'/assets?cdn=techtoby&extension='+encodeURIComponent(extension),{
+            method:'POST',
+            body:file,
+            headers:{'Content-Type':file.type||'application/octet-stream'}
+        });
+        const result=await response.json().catch(function(){return {};});
+        if(!response.ok) throw new Error(result.error||'Upload failed');
+        return result.url||'';
+    }
+
+    function showMessage(message){
+        alert(message);
+    }
+
+    function requireAccount(){
+        if(account()) return true;
+        showMessage('Log in through Settings first. Stock Market registrations and reports are tied to your Roblox account.');
+        return false;
+    }
+
+    function normalizeTicker(value,name){
+        let ticker=String(value||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+        if(ticker.length<2) ticker=String(name||'BUS').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
+        if(ticker.length<2) ticker='BIZ';
+        return ticker;
+    }
+
+    function businessById(id){
+        return marketState.businesses.find(function(b){return String(b.id)===String(id);});
+    }
+
+    function isBusinessOwner(business){
+        const username=currentUsername();
+        const robloxId=currentRobloxId();
+        if(!business||!username) return false;
+        if(robloxId && business.ownerRobloxId) return String(business.ownerRobloxId)===robloxId;
+        return String(business.ownerUsername||'').toLowerCase()===username.toLowerCase();
+    }
+
+    function allReports(){
+        const out=[];
+        marketState.businesses.forEach(function(b){
+            (b.reports||[]).forEach(function(r){out.push({business:b,report:r});});
+        });
+        return out;
+    }
+
+    function approvedReports(business){
+        return (business.reports||[]).filter(function(r){return r.status==='approved';});
+    }
+
+    function latestReport(business,approvedOnly){
+        const reports=(business.reports||[]).filter(function(r){return !approvedOnly||r.status==='approved';}).slice().sort(function(a,b){return Number(b.submittedAt||0)-Number(a.submittedAt||0);});
+        return reports[0]||null;
+    }
+
+    function getTrustLabel(business){
+        const count=approvedReports(business).length;
+        if(count>=3) return 'Verified history';
+        if(count>=1) return 'Approved data';
+        if((business.reports||[]).some(function(r){return r.status==='pending';})) return 'Pending review';
+        return 'No approved reports';
+    }
+
+    function remainingReportSlots(business){
+        const cutoff=Date.now()-24*60*60*1000;
+        const recent=(business.reports||[]).filter(function(r){return Number(r.submittedAt||0)>=cutoff && String(r.submittedByUsername||'').toLowerCase()===currentUsername().toLowerCase();});
+        return Math.max(0,REPORT_LIMIT_PER_24_HOURS-recent.length);
+    }
+
+    function renderAccount(){
+        const chip=document.getElementById('account-chip');
+        const a=account();
+        if(!a){chip.innerHTML='<span>Guest</span>';return;}
+        const avatar=a.pfp?'<img src="'+escapeHtml(a.pfp)+'" alt="">':'';
+        chip.innerHTML=avatar+'<span>@'+escapeHtml(a.username||'Account')+'</span>';
+    }
+
+    function renderStats(){
+        const reports=allReports();
+        document.getElementById('stat-businesses').textContent=marketState.businesses.length;
+        document.getElementById('stat-reports').textContent=reports.length;
+        document.getElementById('stat-approved').textContent=reports.filter(function(x){return x.report.status==='approved';}).length;
+        document.getElementById('stat-pending').textContent=reports.filter(function(x){return x.report.status==='pending';}).length;
+    }
+
+    function businessCardHtml(business){
+        const latest=latestReport(business,true);
+        const logo=business.logoUrl?'<img class="BusinessLogo" src="'+escapeHtml(business.logoUrl)+'" alt="">':'<div class="LogoPlaceholder"><span class="material-symbols-outlined">store</span></div>';
+        const status=latest?'<span class="Status approved"><span class="material-symbols-outlined" style="font-size:12px">verified</span> Approved report</span>':((business.reports||[]).some(function(r){return r.status==='pending';})?'<span class="Status pending">Pending reports</span>':'<span class="Status pending">No reports</span>');
+        return '<article class="BusinessCard" onclick="openBusinessDetail(\''+escapeHtml(business.id)+'\')">'+
+            '<div class="BusinessHead">'+logo+'<div style="min-width:0;flex:1"><div class="BusinessName">'+escapeHtml(business.name)+'</div><div class="Ticker">'+escapeHtml(business.ticker||'')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
+            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+'</div>'+
+            '<div class="MiniStats"><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Latest approved profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
+            '<div style="display:flex;align-items:center;margin-top:11px">'+status+'<span class="Trust">'+escapeHtml(getTrustLabel(business))+'</span></div>'+
+            '</article>';
+    }
+
+    function renderMarket(){
+        const grid=document.getElementById('market-grid');
+        const search=String(document.getElementById('market-search').value||'').trim().toLowerCase();
+        const list=marketState.businesses.filter(function(b){
+            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description].join(' ').toLowerCase();
+            return !search||hay.includes(search);
+        }).sort(function(a,b){return String(a.name).localeCompare(String(b.name));});
+        grid.innerHTML=list.length?list.map(businessCardHtml).join(''):'<div class="Empty"><span class="material-symbols-outlined">query_stats</span>No registered businesses found.</div>';
+    }
+
+    function renderMine(){
+        const grid=document.getElementById('mine-grid');
+        if(!account()){grid.innerHTML='<div class="Empty"><span class="material-symbols-outlined">lock</span>Log in through Settings to view your businesses.</div>';return;}
+        const list=marketState.businesses.filter(isBusinessOwner);
+        grid.innerHTML=list.length?list.map(businessCardHtml).join(''):'<div class="Empty"><span class="material-symbols-outlined">store</span>You have not registered a business yet.</div>';
+    }
+
+    function renderModeration(){
+        const tab=document.getElementById('moderation-tab');
+        const list=document.getElementById('moderation-list');
+        const pending=allReports().filter(function(x){return x.report.status==='pending';}).sort(function(a,b){return Number(a.report.submittedAt)-Number(b.report.submittedAt);});
+        document.getElementById('moderation-count').textContent=pending.length;
+        tab.hidden=!isAdmin();
+        if(!isAdmin()){
+            list.innerHTML='<div class="Empty">Moderator access required.</div>';
+            return;
+        }
+        list.innerHTML=pending.length?pending.map(function(item){
+            return '<div class="ReportRow">'+
+                '<div><div class="ReportTitle">'+escapeHtml(item.business.name)+' · '+escapeHtml(item.report.period)+'</div><div class="ReportMeta">Submitted by @'+escapeHtml(item.report.submittedByUsername)+' · '+escapeHtml(formatDate(item.report.submittedAt))+'</div></div>'+
+                '<div class="ReportMetric"><small>Income</small><strong>'+money(item.report.revenue)+'</strong></div>'+
+                '<div class="ReportMetric"><small>Expenses</small><strong>'+money(item.report.expenses)+'</strong></div>'+
+                '<div class="ReportMetric"><small>Profit</small><strong>'+money(Number(item.report.revenue)-Number(item.report.expenses))+'</strong></div>'+
+                '<div class="ReportActions"><button class="Btn" onclick="openModeration(\''+escapeHtml(item.business.id)+'\',\''+escapeHtml(item.report.id)+'\')">Review</button></div>'+
+                '</div>';
+        }).join(''):'<div class="Empty"><span class="material-symbols-outlined">verified</span>No pending reports.</div>';
+    }
+
+    function renderAll(){
+        renderAccount();
+        renderStats();
+        renderMarket();
+        renderMine();
+        renderModeration();
+        if(activeBusinessId && document.getElementById('business-modal').classList.contains('open')) renderBusinessDetail(activeBusinessId);
+    }
+
+    function setTab(tab){
+        activeTab=tab;
+        ['market','mine','moderation'].forEach(function(name){
+            document.getElementById('view-'+name).hidden=name!==tab;
+            const button=document.querySelector('.Tab[data-tab="'+name+'"]');
+            if(button) button.classList.toggle('active',name===tab);
+        });
+        if(tab==='moderation'&&!isAdmin()) setTab('market');
+    }
+    window.setTab=setTab;
+
+    function openModal(id){document.getElementById(id).classList.add('open');}
+    function closeModal(id){document.getElementById(id).classList.remove('open');}
+    window.closeModal=closeModal;
+
+    function openRegisterBusiness(){
+        if(!requireAccount()) return;
+        document.getElementById('business-name').value='';
+        document.getElementById('business-ticker').value='';
+        document.getElementById('business-industry').value='';
+        document.getElementById('business-logo-file').value='';
+        document.getElementById('business-description').value='';
+        openModal('register-modal');
+        setTimeout(function(){document.getElementById('business-name').focus();},50);
+    }
+    window.openRegisterBusiness=openRegisterBusiness;
+
+    async function registerBusiness(){
+        if(!requireAccount()) return;
+        const name=document.getElementById('business-name').value.trim();
+        const industry=document.getElementById('business-industry').value.trim();
+        const description=document.getElementById('business-description').value.trim();
+        const ticker=normalizeTicker(document.getElementById('business-ticker').value,name);
+        const file=document.getElementById('business-logo-file').files[0];
+        if(name.length<2){document.getElementById('business-name').focus();return;}
+        const button=document.getElementById('register-submit');
+        button.disabled=true;
+        try{
+            const logoUrl=file?await uploadAsset(file):'';
+            await mutateState(function(state){
+                if(state.businesses.some(function(b){return String(b.ticker||'').toUpperCase()===ticker;})) throw new Error('That ticker is already registered.');
+                state.businesses.push({
+                    id:randomId('biz'),
+                    name:name,
+                    ticker:ticker,
+                    industry:industry||'Other',
+                    description:description,
+                    logoUrl:logoUrl,
+                    ownerUsername:currentUsername(),
+                    ownerRobloxId:currentRobloxId(),
+                    createdAt:Date.now(),
+                    reports:[]
+                });
+            });
+            closeModal('register-modal');
+        }catch(error){showMessage(error.message);}
+        finally{button.disabled=false;}
+    }
+    window.registerBusiness=registerBusiness;
+
+    function openReportModal(businessId){
+        if(!requireAccount()) return;
+        const business=businessById(businessId);
+        if(!business||!isBusinessOwner(business)){showMessage('Only the registered owner can submit reports for this business.');return;}
+        document.getElementById('report-business-id').value=business.id;
+        document.getElementById('report-period').value='';
+        document.getElementById('report-revenue').value='';
+        document.getElementById('report-expenses').value='';
+        document.getElementById('report-evidence').value='';
+        document.getElementById('report-notes').value='';
+        const remaining=remainingReportSlots(business);
+        document.getElementById('report-limit-box').textContent='Submission limit: '+REPORT_LIMIT_PER_24_HOURS+' reports per business per rolling 24 hours. '+remaining+' remaining.';
+        document.getElementById('report-submit').disabled=remaining<=0;
+        openModal('report-modal');
+    }
+    window.openReportModal=openReportModal;
+
+    async function submitReport(){
+        if(!requireAccount()) return;
+        const businessId=document.getElementById('report-business-id').value;
+        const business=businessById(businessId);
+        if(!business||!isBusinessOwner(business)) return;
+        const period=document.getElementById('report-period').value.trim();
+        const revenue=Number(document.getElementById('report-revenue').value);
+        const expenses=Number(document.getElementById('report-expenses').value);
+        const notes=document.getElementById('report-notes').value.trim();
+        const evidence=document.getElementById('report-evidence').files[0];
+        if(!period){document.getElementById('report-period').focus();return;}
+        if(!Number.isFinite(revenue)||revenue<0){document.getElementById('report-revenue').focus();return;}
+        if(!Number.isFinite(expenses)||expenses<0){document.getElementById('report-expenses').focus();return;}
+        const button=document.getElementById('report-submit');
+        button.disabled=true;
+        try{
+            const evidenceUrl=evidence?await uploadAsset(evidence):'';
+            await mutateState(function(state){
+                const target=state.businesses.find(function(b){return String(b.id)===String(businessId);});
+                if(!target) throw new Error('Business no longer exists.');
+                const cutoff=Date.now()-24*60*60*1000;
+                const recent=(target.reports||[]).filter(function(r){return Number(r.submittedAt||0)>=cutoff && String(r.submittedByUsername||'').toLowerCase()===currentUsername().toLowerCase();});
+                if(recent.length>=REPORT_LIMIT_PER_24_HOURS) throw new Error('Report limit reached. Try again after the rolling 24-hour window resets.');
+                if(!Array.isArray(target.reports)) target.reports=[];
+                target.reports.push({
+                    id:randomId('report'),
+                    period:period,
+                    revenue:revenue,
+                    expenses:expenses,
+                    notes:notes,
+                    evidenceUrl:evidenceUrl,
+                    submittedAt:Date.now(),
+                    submittedByUsername:currentUsername(),
+                    submittedByRobloxId:currentRobloxId(),
+                    status:'pending',
+                    moderatedAt:null,
+                    moderatedBy:null,
+                    moderatorNote:''
+                });
+            });
+            closeModal('report-modal');
+            openBusinessDetail(businessId);
+        }catch(error){showMessage(error.message);}
+        finally{button.disabled=false;}
+    }
+    window.submitReport=submitReport;
+
+    function reportRowHtml(report){
+        const evidence=report.evidenceUrl?'<a class="EvidenceLink" href="'+escapeHtml(report.evidenceUrl)+'" target="_blank" rel="noopener">View evidence</a>':'';
+        const moderator=report.moderatedBy?'<div class="ReportMeta">Reviewed by @'+escapeHtml(report.moderatedBy)+(report.moderatorNote?' · '+escapeHtml(report.moderatorNote):'')+'</div>':'';
+        return '<div class="ReportRow">'+
+            '<div><div class="ReportTitle">'+escapeHtml(report.period)+' <span class="Status '+escapeHtml(report.status)+'">'+escapeHtml(report.status)+'</span></div><div class="ReportMeta">'+escapeHtml(formatDate(report.submittedAt))+' · @'+escapeHtml(report.submittedByUsername)+'</div>'+moderator+evidence+'</div>'+
+            '<div class="ReportMetric"><small>Income</small><strong>'+money(report.revenue)+'</strong></div>'+
+            '<div class="ReportMetric"><small>Expenses</small><strong>'+money(report.expenses)+'</strong></div>'+
+            '<div class="ReportMetric"><small>Profit</small><strong>'+money(Number(report.revenue)-Number(report.expenses))+'</strong></div>'+
+            '<div></div>'+
+            '</div>';
+    }
+
+    function renderBusinessDetail(businessId){
+        const business=businessById(businessId);
+        if(!business){closeModal('business-modal');return;}
+        activeBusinessId=business.id;
+        document.getElementById('detail-title').textContent=business.name;
+        const logo=business.logoUrl?'<img class="BusinessLogo" src="'+escapeHtml(business.logoUrl)+'" alt="">':'<div class="LogoPlaceholder"><span class="material-symbols-outlined">store</span></div>';
+        const reports=(business.reports||[]).slice().sort(function(a,b){return Number(b.submittedAt)-Number(a.submittedAt);});
+        const approved=approvedReports(business);
+        const latest=latestReport(business,true);
+        const ownerActions=isBusinessOwner(business)?'<button class="Btn primary" onclick="openReportModal(\''+escapeHtml(business.id)+'\')"><span class="material-symbols-outlined">upload_file</span> Submit Report</button>':'';
+        document.getElementById('business-detail').innerHTML=
+            '<div class="DetailHero">'+logo+'<div><h2>'+escapeHtml(business.name)+' <span class="Ticker">'+escapeHtml(business.ticker||'')+'</span></h2><div class="DetailOwner">@'+escapeHtml(business.ownerUsername||'Unknown')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
+            '<div class="DetailActions">'+ownerActions+'</div>'+
+            '<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
+            '<div class="MiniStats" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="MiniStat"><small>Approved reports</small><strong>'+approved.length+'</strong></div><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Trust</small><strong>'+escapeHtml(getTrustLabel(business))+'</strong></div></div>'+
+            '<div class="Divider"></div><div class="SectionTitle">Report History ('+reports.length+')</div>'+
+            (reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>');
+    }
+
+    function openBusinessDetail(id){
+        renderBusinessDetail(id);
+        openModal('business-modal');
+    }
+    window.openBusinessDetail=openBusinessDetail;
+
+    function openModeration(businessId,reportId){
+        if(!isAdmin()) return;
+        document.getElementById('moderate-business-id').value=businessId;
+        document.getElementById('moderate-report-id').value=reportId;
+        document.getElementById('moderator-note').value='';
+        openModal('moderate-modal');
+    }
+    window.openModeration=openModeration;
+
+    async function moderateReport(status){
+        if(!isAdmin()) return;
+        const businessId=document.getElementById('moderate-business-id').value;
+        const reportId=document.getElementById('moderate-report-id').value;
+        const note=document.getElementById('moderator-note').value.trim();
+        try{
+            await mutateState(function(state){
+                const business=state.businesses.find(function(b){return String(b.id)===String(businessId);});
+                const report=business && (business.reports||[]).find(function(r){return String(r.id)===String(reportId);});
+                if(!report) throw new Error('Report not found.');
+                report.status=status;
+                report.moderatedAt=Date.now();
+                report.moderatedBy=currentUsername();
+                report.moderatorNote=note;
+            });
+            closeModal('moderate-modal');
+        }catch(error){showMessage(error.message);}
+    }
+    window.moderateReport=moderateReport;
+
+    async function load(){
+        renderAccount();
+        try{
+            marketState=await fetchRemoteState();
+            renderAll();
+        }catch(error){
+            document.getElementById('market-grid').innerHTML='<div class="Empty"><span class="material-symbols-outlined">cloud_off</span>Could not load Stock Market data.<br>'+escapeHtml(error.message)+'</div>';
+        }
+    }
+
+    document.addEventListener('keydown',function(event){
+        if(event.key==='Escape') document.querySelectorAll('.Modal.open').forEach(function(modal){modal.classList.remove('open');});
+    });
+
+    load();
+    setInterval(function(){fetchRemoteState().then(function(state){marketState=state;renderAll();}).catch(function(){});},15000);
+})();
+</script>
+</body>
+</html>
