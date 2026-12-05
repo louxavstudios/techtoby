@@ -70,6 +70,16 @@
             "icon": "https://cdn.dummtoby.network/assets/100012.png"
         },
         {
+            "name": "stockmarket",
+            "display_name": "Stock Market",
+            "long_name": "Stock Market",
+            "version": "1.0",
+            "description": "Register Bloxburg businesses, publish income reports, browse financial history, and distinguish moderator-approved reports from pending submissions.",
+            "author": "dummtoby",
+            "path": "stockmarket/",
+            "icon": "https://cdn.dummtoby.network/assets/100020.png"
+        },
+        {
             "name": "settings",
             "long_name": "Settings",
             "version": "1.0",
