@@ -138,11 +138,10 @@
 <div class="Modal" id="report-modal" onclick="if(event.target===this)closeModal('report-modal')">
     <div class="ModalCard">
         <div class="ModalHead"><h2>Submit Income Report</h2><button class="Btn IconBtn" onclick="closeModal('report-modal')"><span class="material-symbols-outlined">close</span></button></div>
-        <div class="Notice">Reports are published immediately as <strong>Pending</strong>. Moderator approval marks the report as a trusted source; approval is not required for the report to remain visible.</div>
+        <div class="Notice">Reports are published immediately as <strong>Pending</strong> and numbered in submission order. Enter only new income and expenses since your previous report, not cumulative totals. Moderator approval marks the report as trusted.</div>
         <div class="LimitBox" id="report-limit-box"></div>
         <input id="report-business-id" type="hidden">
         <div class="FormGrid" style="margin-top:12px">
-            <div class="Field"><label>Reporting Period</label><input id="report-period" maxlength="50" placeholder="e.g. November 2026"></div>
             <div class="Field"><label>Income / Revenue ($)</label><input id="report-revenue" type="number" min="0" step="1" placeholder="0"></div>
             <div class="Field"><label>Expenses ($)</label><input id="report-expenses" type="number" min="0" step="1" placeholder="0"></div>
             <div class="Field"><label>Evidence <span style="font-weight:400">(optional)</span></label><input id="report-evidence" type="file" accept="image/png,image/jpeg,image/webp,image/gif,application/pdf"></div>
@@ -421,7 +420,7 @@
     function allReports(){
         const out=[];
         marketState.businesses.forEach(function(b){
-            (b.reports||[]).forEach(function(r){out.push({business:b,report:r});});
+            (b.reports||[]).forEach(function(r,index){out.push({business:b,report:r,report_number:index+1});});
         });
         return out;
     }
@@ -431,8 +430,8 @@
     }
 
     function latestReport(business,approvedOnly){
-        const reports=(business.reports||[]).filter(function(r){return !approvedOnly||r.status==='approved';}).slice().sort(function(a,b){return Number(b.submittedAt||0)-Number(a.submittedAt||0);});
-        return reports[0]||null;
+        const reports=(business.reports||[]).filter(function(r){return !approvedOnly||r.status==='approved';});
+        return reports[reports.length-1]||null;
     }
 
     function giFranchises(){
@@ -444,8 +443,8 @@
         businesses.forEach(function(business){
             const reports=(business.reports||[]).filter(function(report){
                 return approved_only ? report.status==='approved' : (report.status==='approved'||report.status==='pending');
-            }).sort(function(a,b){return Number(b.submittedAt||0)-Number(a.submittedAt||0);});
-            const report=reports[0];
+            });
+            const report=reports[reports.length-1];
             if(!report) return;
             const income=Number(report.revenue), cost=Number(report.expenses);
             if(!Number.isFinite(income)||!Number.isFinite(cost)) return;
@@ -550,7 +549,7 @@
         }
         list.innerHTML=pending.length?pending.map(function(item){
             return '<div class="ReportRow">'+
-                '<div><div class="ReportTitle">'+escapeHtml(item.business.name)+' · '+escapeHtml(item.report.period)+'</div><div class="ReportMeta">Submitted by @'+escapeHtml(item.report.submittedByUsername)+' · '+escapeHtml(formatDate(item.report.submittedAt))+'</div></div>'+
+                '<div><div class="ReportTitle">'+escapeHtml(item.business.name)+' · Report #'+item.report_number+'</div><div class="ReportMeta">Submitted by @'+escapeHtml(item.report.submittedByUsername)+' · '+escapeHtml(formatDate(item.report.submittedAt))+'</div></div>'+
                 '<div class="ReportMetric"><small>Income</small><strong>'+money(item.report.revenue)+'</strong></div>'+
                 '<div class="ReportMetric"><small>Expenses</small><strong>'+money(item.report.expenses)+'</strong></div>'+
                 '<div class="ReportMetric"><small>Profit</small><strong>'+money(Number(item.report.revenue)-Number(item.report.expenses))+'</strong></div>'+
@@ -712,7 +711,6 @@
         const business=businessById(businessId);
         if(!business||!isBusinessOwner(business)){showMessage('Only the registered owner can submit reports for this business.');return;}
         document.getElementById('report-business-id').value=business.id;
-        document.getElementById('report-period').value='';
         document.getElementById('report-revenue').value='';
         document.getElementById('report-expenses').value='';
         document.getElementById('report-evidence').value='';
@@ -720,7 +718,7 @@
         const remaining=remainingReportSlots(business);
         document.getElementById('report-limit-box').textContent='Submission limit: '+REPORT_LIMIT_PER_24_HOURS+' reports per business per rolling 24 hours. '+remaining+' remaining.';
         document.getElementById('report-submit').disabled=remaining<=0;
-        if(await openModal('report-modal',business.id))document.getElementById('report-period').focus({preventScroll:true});
+        if(await openModal('report-modal',business.id))document.getElementById('report-revenue').focus({preventScroll:true});
     }
     window.openReportModal=openReportModal;
 
@@ -729,12 +727,10 @@
         const businessId=document.getElementById('report-business-id').value;
         const business=businessById(businessId);
         if(!business||!isBusinessOwner(business)) return;
-        const period=document.getElementById('report-period').value.trim();
         const revenue=Number(document.getElementById('report-revenue').value);
         const expenses=Number(document.getElementById('report-expenses').value);
         const notes=document.getElementById('report-notes').value.trim();
         const evidence=document.getElementById('report-evidence').files[0];
-        if(!period){document.getElementById('report-period').focus();return;}
         if(!Number.isFinite(revenue)||revenue<0){document.getElementById('report-revenue').focus();return;}
         if(!Number.isFinite(expenses)||expenses<0){document.getElementById('report-expenses').focus();return;}
         const button=document.getElementById('report-submit');
@@ -751,7 +747,6 @@
                 if(!Array.isArray(target.reports)) target.reports=[];
                 target.reports.push({
                     id:randomId('report'),
-                    period:period,
                     revenue:revenue,
                     expenses:expenses,
                     notes:notes,
@@ -771,11 +766,11 @@
     }
     window.submitReport=submitReport;
 
-    function reportRowHtml(report){
+    function reportRowHtml(report,index){
         const evidence=report.evidenceUrl?'<a class="EvidenceLink" href="'+escapeHtml(report.evidenceUrl)+'" target="_blank" rel="noopener">View evidence</a>':'';
         const moderator=report.moderatedBy?'<div class="ReportMeta">Reviewed by @'+escapeHtml(report.moderatedBy)+(report.moderatorNote?' · '+escapeHtml(report.moderatorNote):'')+'</div>':'';
         return '<div class="ReportRow">'+
-            '<div><div class="ReportTitle">'+escapeHtml(report.period)+' <span class="Status '+escapeHtml(report.status)+'">'+escapeHtml(report.status)+'</span></div><div class="ReportMeta">'+escapeHtml(formatDate(report.submittedAt))+' · @'+escapeHtml(report.submittedByUsername)+'</div>'+moderator+evidence+'</div>'+
+            '<div><div class="ReportTitle">'+'Report #'+(index+1)+' <span class="Status '+escapeHtml(report.status)+'">'+escapeHtml(report.status)+'</span></div><div class="ReportMeta">'+escapeHtml(formatDate(report.submittedAt))+' · @'+escapeHtml(report.submittedByUsername)+'</div>'+moderator+evidence+'</div>'+
             '<div class="ReportMetric"><small>Income</small><strong>'+money(report.revenue)+'</strong></div>'+
             '<div class="ReportMetric"><small>Expenses</small><strong>'+money(report.expenses)+'</strong></div>'+
             '<div class="ReportMetric"><small>Profit</small><strong>'+money(Number(report.revenue)-Number(report.expenses))+'</strong></div>'+
@@ -792,7 +787,7 @@
             '<div class="DetailHero"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div><h2>Golhem Industry <span class="Ticker">GLHM</span></h2><div class="DetailOwner">Non-profit parent organization · @dummtoby</div></div></div>'+
             '<p class="BusinessDesc" style="min-height:0">GLHM has no direct income or income reports. Its simulated market index is calculated entirely from its currently linked GI franchises.</p>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(2,1fr)"><div class="MiniStat"><small>Verified index (approved only)</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index (includes pending)</small><strong>'+giPoints(provisional.points)+' pts</strong></div><div class="MiniStat"><small>Combined approved franchise income</small><strong>'+money(verified.revenue)+'</strong></div><div class="MiniStat"><small>Combined approved franchise profit</small><strong>'+money(verified.profit)+'</strong></div></div>'+
-            '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report, regardless of reporting period. Pending reports affect only the provisional index; rejected reports are excluded. This is a simulated indicator, not a tradable share price or income of GLHM.</p>'+
+            '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report in submission order. Pending reports affect only the provisional index; rejected reports are excluded. This is a simulated indicator, not a tradable share price or income of GLHM.</p>'+
             '<div class="Divider"></div>'+admin_controls+
             '<div class="SectionTitle">GI Franchises ('+franchises.length+')</div><div class="GiManage" id="gi-franchise-list"></div>';
         renderGiFranchiseLists(franchises);
@@ -844,30 +839,30 @@
     function eligibleReports(business, approved_only){
         return (business.reports||[]).filter(function(r){
             return (approved_only?r.status==='approved':r.status==='approved'||r.status==='pending') && Number.isFinite(Number(r.revenue)) && Number.isFinite(Number(r.expenses));
-        }).slice().sort(function(a,b){return Number(a.submittedAt||0)-Number(b.submittedAt||0);});
-    }
-
-    // Estimated retained earnings plus a modest earnings-based valuation premium.
-    // Report periods are not standardized, so no annualization is assumed.
-    function valuationHistory(business, approved_only){
-        let retained=0, profit_sum=0;
-        const periods=new Map();
-        return eligibleReports(business,approved_only).map(function(report){
-            const key=String(report.period||report.id||report.submittedAt).trim().toLowerCase();
-            const profit=Number(report.revenue)-Number(report.expenses);
-            const prior=periods.get(key)||0;
-            retained+=profit-prior;
-            profit_sum+=profit-prior;
-            periods.set(key,profit);
-            const average=profit_sum/periods.size;
-            const net_worth=retained;
-            const equity=Math.max(0,net_worth+Math.max(0,average)*EARNINGS_MULTIPLE);
-            return {at:Number(report.submittedAt||0),eventKey:JSON.stringify([String(business.id),report.id!=null?String(report.id):'legacy-'+(business.reports||[]).indexOf(report)]),status:report.status,netWorth:net_worth,price:Math.round(equity/SHARE_SUPPLY*100)/100};
         });
     }
 
+    // Each submitted report represents a separate increment of income and expenses.
+    // Preserve append order, even if timestamps tie or the client clock changes.
+    function valuationHistory(business, approved_only){
+        let retained=0, report_count=0, effective_at=0;
+        const eligible=new Set(eligibleReports(business,approved_only));
+        const history=[];
+        (business.reports||[]).forEach(function(report,index){
+            const submitted_at=Number(report.submittedAt);
+            if(Number.isFinite(submitted_at))effective_at=Math.max(effective_at,submitted_at);
+            if(!eligible.has(report))return;
+            retained+=Number(report.revenue)-Number(report.expenses);
+            report_count++;
+            const average=retained/report_count;
+            const equity=Math.max(0,retained+Math.max(0,average)*EARNINGS_MULTIPLE);
+            history.push({at:effective_at,reportNumber:index+1,eventKey:JSON.stringify([String(business.id),index]),status:report.status,netWorth:retained,price:Math.round(equity/SHARE_SUPPLY*100)/100});
+        });
+        return history;
+    }
+
     function giValuationHistory(businesses, approved_only){
-        const events=businesses.flatMap(function(business){return valuationHistory(business,approved_only).map(function(point){return {...point,businessId:business.id};});}).sort(function(a,b){return a.at-b.at;});
+        const events=businesses.flatMap(function(business){return valuationHistory(business,approved_only).map(function(point){return {...point,businessId:business.id,sourceTicker:business.ticker||business.name};});}).sort(function(a,b){return a.at-b.at||String(a.businessId).localeCompare(String(b.businessId))||a.reportNumber-b.reportNumber;});
         const latest=new Map();
         return events.map(function(event){
             latest.set(event.businessId,event);
@@ -894,7 +889,7 @@
         const field=chart_view==='networth'?'netWorth':'price';
         const last=verified[verified.length-1], pending=provisional[provisional.length-1];
         const value=last?money(last[field]):'—';
-        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="ChartLegend"><span><i></i> Approved</span><span><i></i> Provisional</span><span>One point per eligible report</span></div><details class="ModelDetails"><summary>Valuation method</summary><p>Rejected reports are excluded. Same-period updates replace prior figures. Net worth assumes zero initial equity and retained profits; assets, liabilities and distributions are unknown. Share value adds six times average positive period profit to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM aggregates currently linked franchise histories; it has no direct income or shares for purchase.':'')+'</p></details></div>';
+        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="ChartLegend"><span><i></i> Approved</span><span><i></i> Provisional</span><span>One point per eligible report</span></div><details class="ModelDetails"><summary>Valuation method</summary><p>Rejected reports are excluded. Each eligible report adds its own income and expenses in submission order. Enter new income and expenses only, not cumulative totals. Net worth assumes zero initial equity and retained profits; assets, liabilities and distributions are unknown. Share value adds six times positive average profit per report to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM aggregates currently linked franchise histories; it has no direct income or shares for purchase.':'')+'</p></details></div>';
         document.getElementById('chart-stocks').onclick=function(){chart_view='stocks';renderValuation(business);};
         document.getElementById('chart-networth').onclick=function(){chart_view='networth';renderValuation(business);};
         drawValuationGraph(verified,provisional,field);
@@ -917,7 +912,7 @@
         function series(points,color,dash){
             if(!points.length)return;
             el('polyline',{points:points.map(p=>x(p)+','+y(p)).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-linejoin':'round','stroke-dasharray':dash});
-            points.forEach(function(p){const dot=el('circle',{cx:x(p),cy:y(p),r:3,fill:color});const title=document.createElementNS(ns,'title');title.textContent='Report '+(report_positions.get(p.eventKey)+1)+' · '+p.status+' · '+money(p[field]);dot.appendChild(title);dot.setAttribute('tabindex','0');dot.setAttribute('aria-label',title.textContent);dot.addEventListener('click',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});dot.addEventListener('focus',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});});
+            points.forEach(function(p){const dot=el('circle',{cx:x(p),cy:y(p),r:3,fill:color});const title=document.createElementNS(ns,'title');title.textContent=(p.sourceTicker?p.sourceTicker+' · ':'')+'Report #'+p.reportNumber+' · '+p.status+' · '+money(p[field]);dot.appendChild(title);dot.setAttribute('tabindex','0');dot.setAttribute('aria-label',title.textContent);dot.addEventListener('click',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});dot.addEventListener('focus',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});});
         }
         series(provisional,'#a16207','6 4');series(verified,'#4f46e5','none');
         host.appendChild(svg);
@@ -1053,7 +1048,7 @@
         renderValuation(business);
         if(business.id===GI_LISTING_ID){renderGiDetail();return;}
         const logo=business.logoUrl?'<img class="BusinessLogo" src="'+escapeHtml(business.logoUrl)+'" alt="">':'<div class="LogoPlaceholder"><span class="material-symbols-outlined">store</span></div>';
-        const reports=(business.reports||[]).slice().sort(function(a,b){return Number(b.submittedAt)-Number(a.submittedAt);});
+        const reports=(business.reports||[]).slice();
         const approved=approvedReports(business);
         const latest=latestReport(business,true);
         const ownerActions=isBusinessOwner(business)?'<button class="Btn primary" onclick="openReportModal(\''+escapeHtml(business.id)+'\')"><span class="material-symbols-outlined">upload_file</span> Submit Report</button>':'';
