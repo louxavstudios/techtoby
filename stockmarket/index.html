@@ -42,6 +42,27 @@
         .ValuationPanel{margin:0 0 12px;padding:10px;border-color:#d5d9e0;background:#fff;border-radius:9px}.ValuationHeader strong{font-size:13px;color:#46515e}.ValuationValue{font-size:25px;margin:7px 0 3px;font-variant-numeric:tabular-nums}.ValuationGraph{height:auto;max-height:260px;margin:4px 0;overflow:visible}.ChartLegend{display:flex;gap:12px;flex-wrap:wrap;color:#586373;font-size:10px;margin:4px 0}.ChartLegend span{display:flex;align-items:center;gap:4px}.ChartLegend i{width:15px;border-top:2px solid #4f46e5}.ChartLegend span:nth-child(2) i{border-top:2px dashed #a16207}.GraphReadout{font-size:11px;color:#556171;min-height:16px}.ModelDetails{font-size:11px;color:#556171;margin-top:7px}.ModelDetails summary{cursor:pointer}.ModelDetails p{line-height:1.5;margin:5px 0}.Hint{color:#626c78}.ReportList,.ModerationList,.ShareRows{gap:5px}.ReportRow,.ShareRow,.GiManageRow,.GiBusinessRow{padding:8px;border:1px solid #d9dde4;border-radius:7px;background:#fff}.ReportRow{gap:6px;grid-template-columns:minmax(120px,1.5fr) repeat(3,minmax(65px,.7fr)) auto}.ReportTitle{font-size:12px;overflow-wrap:anywhere}.ReportMeta{color:#657080;overflow-wrap:anywhere}.ShareSummary{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}.ShareRow .MiniStats{grid-template-columns:repeat(4,minmax(0,1fr))}.ShareRow .Btn{margin-top:5px}.ShareRow{overflow-wrap:anywhere}#profile-share-panel>.Divider{display:none}.GiBadge{border-radius:5px;padding:3px 5px}.MobileNav{background:#e7e8eb}
         @media(max-width:850px){.Hero{grid-template-columns:1fr}.ReportRow{grid-template-columns:1fr 1fr}.ReportActions{grid-column:1/-1}.ShareSummary{grid-template-columns:repeat(3,minmax(0,1fr))}}
         @media(max-width:600px){.Shell{width:calc(100% - 16px);margin:8px auto 76px}.Hero{gap:5px;margin-top:6px}.Hero>.Panel:first-child{padding:8px}.Hero h1{font-size:15px}.Stats{padding:3px}.Stat{padding:6px 4px}.StatLabel{font-size:9px}.StatValue{font-size:16px}.Tabs{margin:7px 0}.Tab{padding:8px 9px}.Toolbar{flex-direction:row;align-items:center}.Toolbar .Btn{width:auto;max-width:45%;flex-shrink:0}.Grid{grid-template-columns:1fr}.Modal{padding:0;align-items:flex-end}.ModalCard{border-radius:12px 12px 0 0;max-height:94dvh;padding:11px 11px calc(12px + env(safe-area-inset-bottom))}.FormGrid{grid-template-columns:1fr}.Field input,.Field textarea,.Field select{font-size:16px}.ShareSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.ShareRow .MiniStats{grid-template-columns:repeat(2,minmax(0,1fr))}.ValuationGraph{max-height:none}.ChartLegend{gap:8px}.ReportRow>div:last-child:empty{display:none}.BusinessCard .BusinessDesc{-webkit-line-clamp:2}}
+        /* Modal motion and native scroll boundaries */
+        html,body{overscroll-behavior:none!important;background:#e7e8eb}
+        .Modal,.ModalCard,.Tabs{overscroll-behavior:none!important}
+        .Modal{overflow:hidden}
+        .Modal.open{animation:stockModalFadeIn 220ms ease-out both}
+        .Modal.open>.ModalCard{animation:stockModalZoomIn 220ms cubic-bezier(.2,.75,.25,1) both;transform-origin:center}
+        .Modal.open.closing{animation:stockModalFadeOut 180ms ease-in both}
+        .Modal.open.closing>.ModalCard{animation:stockModalZoomOut 180ms cubic-bezier(.4,0,1,1) both;pointer-events:none}
+        @keyframes stockModalFadeIn{from{opacity:0}to{opacity:1}}
+        @keyframes stockModalFadeOut{from{opacity:1}to{opacity:0}}
+        @keyframes stockModalZoomIn{from{transform:scale(.96);opacity:.5}to{transform:scale(1);opacity:1}}
+        @keyframes stockModalZoomOut{from{transform:scale(1);opacity:1}to{transform:scale(.96);opacity:.4}}
+        @keyframes stockModalSlideIn{from{transform:translateY(100%)}to{transform:translateY(0)}}
+        @keyframes stockModalSlideOut{from{transform:translateY(0)}to{transform:translateY(100%)}}
+        @media(max-width:600px){
+            .Modal.open>.ModalCard{animation:stockModalSlideIn 220ms cubic-bezier(.2,.75,.25,1) both;transform-origin:bottom}
+            .Modal.open.closing>.ModalCard{animation:stockModalSlideOut 180ms cubic-bezier(.4,0,1,1) both}
+        }
+        @media(prefers-reduced-motion:reduce){
+            .Modal.open,.Modal.open>.ModalCard,.Modal.open.closing,.Modal.open.closing>.ModalCard{animation:none!important}
+        }
     </style>
 </head>
 <body>
@@ -183,6 +204,7 @@
     let detail_view = 'reports';
     let modal_return = null;
     let busy_modal_id = null;
+    let modal_transitioning = false;
     let marketState = emptyState();
     let activeTab = 'market';
     let activeBusinessId = null;
@@ -544,7 +566,7 @@
         renderMine();
         renderModeration();
         renderPortfolio();
-        if(activeBusinessId && document.getElementById('business-modal').classList.contains('open')) renderBusinessDetail(activeBusinessId);
+        if(!modal_transitioning&&activeBusinessId&&document.getElementById('business-modal').classList.contains('open')) renderBusinessDetail(activeBusinessId);
     }
 
     function setTab(tab){
@@ -558,43 +580,96 @@
     }
     window.setTab=setTab;
 
-    // Only one modal is visible. Child forms can return to their business profile.
-    function openModal(id, return_business_id=null){
-        if(busy_modal_id)return;
+    // Finish the outgoing animation before showing another modal.
+    function animateModalExit(modal){
+        const card=modal.querySelector('.ModalCard');
+        if(!card||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+            modal.classList.remove('open','closing');
+            return Promise.resolve();
+        }
+        return new Promise(resolve=>{
+            let finished=false;
+            let fallback;
+            const finish=()=>{
+                if(finished)return;
+                finished=true;
+                clearTimeout(fallback);
+                modal.removeEventListener('animationend',on_end);
+                modal.classList.remove('open','closing');
+                card.inert=false;
+                resolve();
+            };
+            const on_end=event=>{
+                if(event.target===modal&&event.animationName==='stockModalFadeOut')finish();
+            };
+            modal.addEventListener('animationend',on_end);
+            card.inert=true;
+            modal.classList.add('closing');
+            fallback=setTimeout(finish,260);
+        });
+    }
+
+    function showModal(modal,scroll_top=0){
+        modal.classList.remove('closing');
+        modal.classList.add('open');
+        const card=modal.querySelector('.ModalCard');
+        card.inert=false;
+        card.scrollTop=scroll_top;
+        document.body.classList.add('ModalOpen');
+    }
+
+    async function openModal(id, return_business_id=null){
+        if(busy_modal_id||modal_transitioning)return false;
         const modal=document.getElementById(id);
-        if(!modal)return;
+        if(!modal)return false;
+        const current=document.querySelector('.Modal.open');
         const profile=document.getElementById('business-modal');
         const return_scroll=profile.classList.contains('open')?profile.querySelector('.ModalCard').scrollTop:0;
         modal_return=return_business_id===null?null:{modalId:id,businessId:return_business_id,scrollTop:return_scroll};
-        document.querySelectorAll('.Modal.open').forEach(el=>el.classList.remove('open'));
-        modal.classList.add('open');
-        modal.querySelector('.ModalCard').scrollTop=0;
+        if(current===modal){modal.querySelector('.ModalCard').scrollTop=0;return true;}
+        modal_transitioning=true;
         document.body.classList.add('ModalOpen');
+        try{
+            if(current)await animateModalExit(current);
+            if(return_business_id!==null&&!businessById(return_business_id)){
+                modal_return=null;
+                document.body.classList.remove('ModalOpen');
+                return false;
+            }
+            showModal(modal);
+            return true;
+        }finally{modal_transitioning=false;}
     }
-    function closeModal(id, completed=false){
+
+    async function closeModal(id, completed=false){
         const modal=document.getElementById(id);
-        if(!modal||!modal.classList.contains('open'))return;
+        if(modal_transitioning||!modal||!modal.classList.contains('open'))return;
         if(busy_modal_id===id&&!completed)return;
         if(completed&&busy_modal_id===id)busy_modal_id=null;
-        modal.classList.remove('open');
+        modal_transitioning=true;
         const target=modal_return&&modal_return.modalId===id?modal_return:null;
         modal_return=null;
-        if(target&&businessById(target.businessId)){
-            openBusinessDetail(target.businessId);
-            document.getElementById('business-modal').querySelector('.ModalCard').scrollTop=target.scrollTop;
-        }else document.body.classList.remove('ModalOpen');
+        try{
+            await animateModalExit(modal);
+            if(target&&businessById(target.businessId)){
+                renderBusinessDetail(target.businessId);
+                showModal(document.getElementById('business-modal'),target.scrollTop);
+            }
+        }finally{
+            modal_transitioning=false;
+            if(!document.querySelector('.Modal.open'))document.body.classList.remove('ModalOpen');
+        }
     }
     window.closeModal=closeModal;
 
-    function openRegisterBusiness(){
-        if(!requireAccount()) return;
+    async function openRegisterBusiness(){
+        if(modal_transitioning||busy_modal_id||!requireAccount()) return;
         document.getElementById('business-name').value='';
         document.getElementById('business-ticker').value='';
         document.getElementById('business-industry').value='';
         document.getElementById('business-logo-file').value='';
         document.getElementById('business-description').value='';
-        openModal('register-modal');
-        setTimeout(function(){document.getElementById('business-name').focus();},50);
+        if(await openModal('register-modal'))document.getElementById('business-name').focus({preventScroll:true});
     }
     window.openRegisterBusiness=openRegisterBusiness;
 
@@ -632,8 +707,8 @@
     }
     window.registerBusiness=registerBusiness;
 
-    function openReportModal(businessId){
-        if(busy_modal_id||!requireAccount()) return;
+    async function openReportModal(businessId){
+        if(modal_transitioning||busy_modal_id||!requireAccount()) return;
         const business=businessById(businessId);
         if(!business||!isBusinessOwner(business)){showMessage('Only the registered owner can submit reports for this business.');return;}
         document.getElementById('report-business-id').value=business.id;
@@ -645,8 +720,7 @@
         const remaining=remainingReportSlots(business);
         document.getElementById('report-limit-box').textContent='Submission limit: '+REPORT_LIMIT_PER_24_HOURS+' reports per business per rolling 24 hours. '+remaining+' remaining.';
         document.getElementById('report-submit').disabled=remaining<=0;
-        openModal('report-modal',business.id);
-        document.getElementById('report-period').focus();
+        if(await openModal('report-modal',business.id))document.getElementById('report-period').focus({preventScroll:true});
     }
     window.openReportModal=openReportModal;
 
@@ -920,7 +994,7 @@
     let quoted_price=null;
     function openShareModal(id){
         if(!requireAccount())return;
-        const business=businessById(id);if(!business||business.id===GI_LISTING_ID||busy_modal_id)return;
+        const business=businessById(id);if(!business||business.id===GI_LISTING_ID||busy_modal_id||modal_transitioning)return;
         quoted_price=currentPrice(business);if(quoted_price===null||quoted_price<=0)return;
         document.getElementById('share-business-id').value=id;
         document.getElementById('share-quantity').value=1;
@@ -1014,7 +1088,7 @@
     }
 
     function openBusinessDetail(id){
-        if(busy_modal_id||!businessById(id))return;
+        if(busy_modal_id||modal_transitioning||!businessById(id))return;
         if(String(activeBusinessId)!==String(id)){chart_view='stocks';detail_view='reports';}
         renderBusinessDetail(id);
         openModal('business-modal');
@@ -1022,7 +1096,7 @@
     window.openBusinessDetail=openBusinessDetail;
 
     function openModeration(businessId,reportId){
-        if(!isAdmin()) return;
+        if(modal_transitioning||busy_modal_id||!isAdmin()) return;
         document.getElementById('moderate-business-id').value=businessId;
         document.getElementById('moderate-report-id').value=reportId;
         document.getElementById('moderator-note').value='';
