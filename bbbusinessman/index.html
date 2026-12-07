@@ -3580,6 +3580,152 @@
         .PartnerOwnerInline img{width:20px;height:20px;border-radius:50%;object-fit:cover}
         @media(max-width:768px){.PartnerWizardStep{min-height:205px}}
     </style>
+
+    <style id="BusinessManagerProfessional">
+        :root {
+            --bm-bg:#e7e8eb; --bm-surface:#f7f8fa; --bm-card:#fff;
+            --bm-border:#d5d9e0; --bm-ink:#20242c; --bm-muted:#626c79;
+            --bm-accent:#354b83; --bm-soft:#eaedf2;
+        }
+        html,body{background:var(--bm-bg);color:var(--bm-ink);overscroll-behavior:none}
+        body{height:100vh;height:100dvh;background-image:none}
+        .gridOverlay{display:none}
+        .MainLayout,.ContentArea,.Sidebar{min-width:0;min-height:0}
+        .Sidebar,.ContentArea{background:var(--bm-surface);border:1px solid var(--bm-border);border-radius:10px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;overscroll-behavior:none}
+        .TopButtons{gap:6px}
+        .GTextBtn,.ProfileBar{background:var(--bm-card);border:1px solid #cdd2da;border-radius:7px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--bm-ink);gap:5px;padding:6px 10px;font-size:12px;min-height:34px;transition:background .15s,border-color .15s}
+        .GTextBtn:hover,.ProfileBar:hover{transform:none;background:var(--bm-soft);box-shadow:none}
+        .GTextBtn.primary{background:var(--bm-accent);border-color:var(--bm-accent);color:#fff}
+        .GTextBtn.primary:hover{background:#293c6b;border-color:#293c6b}
+        .GTextBtn.danger{color:#a32c34;background:#fff6f6;border-color:#e3c4c4}
+        .GTextBtn.danger:hover{background:#fbe6e6}
+        .GTextBtn:disabled{opacity:.5;cursor:not-allowed}
+        .GTextBtn[hidden],.EmployeeWizardActions [hidden],.FinanceWizardActions [hidden],.PartnerWizardActions [hidden]{display:none!important}
+        .GTextBtn .material-symbols-outlined{font-size:17px}
+        .SidebarTab{background:transparent;border:1px solid transparent;border-radius:6px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;color:#495463;font-size:12px;gap:8px;padding:8px 9px;min-height:34px}
+        .SidebarTab:hover{background:#e9edf4}
+        .SidebarTab.active{background:#e3e9f4;border-color:#c9d4e8;color:var(--bm-accent);font-weight:600}
+        .SidebarCategoryHeader{font-size:10px;letter-spacing:.5px;color:var(--bm-muted);padding:5px 8px}
+        .SidebarCategory+.SidebarCategory{margin-top:5px;padding-top:5px;border-color:var(--bm-border)}
+        .ContentTitle{font-size:17px;font-weight:700;color:var(--bm-ink);overflow-wrap:anywhere}
+        .ContentDesc{font-size:12px;line-height:1.45;color:var(--bm-muted);margin:2px 0 9px;max-width:100ch}
+        .page.active{gap:7px}
+        .SectionHeader{font-size:11px;letter-spacing:.35px;color:#485363;border-color:var(--bm-border);padding-bottom:6px;margin-top:6px;gap:8px}
+        .SalarySection{gap:10px}
+        .InputRow,.JobBusinessBar,.ResultsSummary,.InventoryStats{gap:8px}
+        .form-group{gap:4px;min-width:0}
+        .form-group label{font-size:11px;color:#485363}
+        .form-group input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),.form-group select,.form-group textarea{background:#fff;border:1px solid #cdd2da;border-radius:6px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;font-size:13px;padding:8px 9px;max-width:100%;min-width:0}
+        .form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:#8b9dc0;box-shadow:0 0 0 2px #354b8320}
+        .GTextBtn:focus-visible,.SidebarTab:focus-visible,.JobMetricCard:focus-visible,.SummaryFlipCard:focus-visible,.BusinessDetailCard:focus-visible{outline:2px solid #6079ad;outline-offset:2px}
+        .PermissionGrid,.StaffGrid,.BusinessDetailGrid,.RecordGrid,.PartnerGrid,.InventoryGrid,.OrderGrid{gap:8px;min-width:0;align-content:start}
+        .PermissionGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));flex:0 0 auto;align-items:start}
+        .StaffGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,175px),1fr))}
+        .BusinessDetailGrid,.PartnerGrid,.OrderGrid,.RecordGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,245px),1fr))}
+        .InventoryGrid,.OrderGrid{margin-top:8px}
+        .InventoryGrid.view-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr))}
+        .RoleColumn,.JobTitleItem,.StaffCard,.BusinessDetailCard,.RecordCard,.PartnerCard,.ItemCard,.StockCard,.OrderCard,.ConverterCard,.SummaryCard,.InventoryStat,.FinanceEntryRow,.TimeEntryRow,.TransactionRow,.ProfileCard,.BusinessEditPanel{
+            background:var(--bm-card);border:1px solid var(--bm-border);border-radius:9px;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;min-width:0
+        }
+        .RoleColumn,.StaffCard,.RecordCard,.PartnerCard,.StockCard,.OrderCard,.ConverterCard,.BusinessEditPanel{padding:11px;gap:7px}
+        .JobTitleItem{padding:10px 12px;gap:8px}
+        .JobTitleItem:hover,.StaffCard:hover,.RecordCard:hover,.PartnerCard:hover,.ItemCard:hover,.StockCard:hover,.OrderCard:hover,.BusinessDetailCard:hover{transform:none;box-shadow:none;background:#fcfcfd;border-color:#aab6c9}
+        .JobTitleItem.editing{border-color:#8b9dc0;background:#f4f7fd}
+        .JobTitleInfo{min-width:0}
+        .JobTitleName,.RoleName,.StaffName,.RecordCardTitle,.ItemCardName,.StockCardName{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+        .JobTitleActions{gap:6px}
+        .JobTitleWage,.FinanceAmount,.OrderCardTotal,.StockCardValue{font-variant-numeric:tabular-nums;font-size:15px}
+        .JobTitleLevel,.RecordCardMeta,.StockCardMeta,.OrderCardMeta{color:var(--bm-muted);font-size:11px;overflow-wrap:anywhere}
+        .RoleHeader{margin-bottom:3px;gap:6px}
+        .PermCategoryToggle{padding:6px 0;color:#4b5666}
+        .PermRow{padding:5px 0;gap:6px}
+        .PermName{font-size:12px;overflow-wrap:anywhere}
+        .toggle input:checked+.toggle-slider{background:var(--bm-accent)}
+        .StaffAvatar,.StaffAvatarPlaceholder{width:46px;height:46px;border:1px solid var(--bm-border);box-shadow:none}
+        .PartnerLogo,.PartnerLogoPlaceholder{width:40px;height:40px;border-radius:8px}
+        .PartnerCard{align-items:flex-start}
+        .BusinessDetailCard .bdc-body{padding:10px!important;gap:6px!important}
+        .ItemCardBody{padding:9px 10px;gap:4px}
+        .InventoryGrid.view-grid .ItemCardImage{height:92px;object-fit:cover}
+        .InventoryGrid.view-rows .ItemCardImage{width:42px;height:42px;min-width:42px;margin:7px 0 7px 7px;border-radius:6px}
+        .InventoryGrid.view-rows .ItemCardBody{padding:7px 9px;gap:8px;min-width:0}
+        .InventoryGrid.view-rows .ItemCardName{overflow-wrap:anywhere}
+        .SummaryCard,.InventoryStat{padding:9px 11px}
+        .SummaryCard .value,.InventoryStat .value{font-variant-numeric:tabular-nums}
+        .SummaryFlipCard,.SummaryFlipInner{min-height:78px}
+        .SummaryFlipFace{padding:9px 11px}
+        .JobMetricCard,.JobMetricFace{background:var(--bm-soft);border-radius:7px}
+        .JobMetricCard{border-color:var(--bm-border)}
+        .JobMetricCard .value{font-variant-numeric:tabular-nums}
+        .FinanceEntryRow,.TimeEntryRow,.TransactionRow,.StockItemRow,.OrderItemRow{padding:8px 10px;gap:7px}
+        .FinanceEntryRow .entry-desc,.FinanceEntryRow .entry-amount{font-size:12px;min-width:0;overflow-wrap:anywhere}
+        .FinanceToolbar{margin:5px 0 2px}
+        .FinanceToolbar select,#inventoryCategoryFilter{background:#fff!important;border:1px solid #cdd2da!important;border-radius:6px!important;backdrop-filter:none!important}
+        .BusinessLabelFilter{gap:5px;margin-bottom:4px}
+        .BusinessLabelFilterBtn,.ViewToggleBtn,.ModalTabBtn{border-radius:6px}
+        .BusinessLabelFilterBtn.active,.ViewToggleBtn.active,.ModalTabBtn.active{background:#e3e9f4;color:var(--bm-accent);border-color:#c9d4e8}
+        .AddStaffCard,.AddBusinessDetailCard,.AddRecordCard,.AddItemCard,.AddStockCard,.AddProfileCard{background:#f0f2f5;border:1px dashed #aeb8c7;border-radius:9px;padding:12px;min-height:92px;color:var(--bm-muted);gap:5px}
+        .AddStaffCard>.material-symbols-outlined,.AddItemCard>.material-symbols-outlined{font-size:26px!important}
+        .EmptyState{padding:22px 10px;color:var(--bm-muted);font-size:12px}
+        .EmptyState>.material-symbols-outlined{font-size:28px}
+        .ModalOverlay{background:#1e263849;backdrop-filter:none;-webkit-backdrop-filter:none;overscroll-behavior:none}
+        .ModalContent{background:var(--bm-surface);border:1px solid #cdd2da;box-shadow:0 12px 40px #202a4033;border-radius:12px;padding:16px;gap:11px;min-width:0;overscroll-behavior:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+        .ModalTitle{font-size:16px;color:var(--bm-ink)}
+        .EmployeeWizardProgress{margin:0 0 12px}
+        .PartnerWizardProgress{margin-bottom:12px}
+        .EmployeeWizardActions,.FinanceWizardActions,.PartnerWizardActions{margin-top:10px;gap:6px}
+        .FinanceChoiceGrid{gap:6px}
+        .FinanceChoiceGrid button{min-height:42px;background:#fff;border-color:#cdd2da;border-radius:7px}
+        .FinanceChoiceGrid button.selected{background:#e3e9f4;color:var(--bm-accent);border-color:#a8b7d2}
+        .ProfilePanel{background:var(--bm-surface);border-color:var(--bm-border);box-shadow:-6px 0 20px #202a401a;backdrop-filter:none;-webkit-backdrop-filter:none;overscroll-behavior:none}
+        .ProfilePanel .panel-header{padding:14px}
+        .ProfilePanel .panel-section{padding:12px 14px}
+        .ProfilePanel .panel-section-title{margin-bottom:7px;color:var(--bm-muted)}
+        .ContentArea,.Sidebar,.ModalContent,.ProfilePanel,.TopButtons{scrollbar-width:thin;scrollbar-color:#bfc7d2 transparent}
+        @media(min-width:769px){
+            .TopButtons{position:relative;inset:auto;flex:0 0 auto;justify-content:flex-end;align-items:center;margin:8px 12px 0;padding:7px 9px;background:var(--bm-surface);border:1px solid var(--bm-border);border-radius:9px}
+            .TopButtons::before{content:'Business Manager';font-size:15px;font-weight:700;color:var(--bm-ink);margin-right:auto;white-space:nowrap}
+            .MainLayout{height:auto;flex:1 1 0;gap:9px;padding:9px 12px 12px;align-items:stretch}
+            .Sidebar{width:210px;height:auto;margin:0;padding:9px;gap:5px;flex:0 0 210px}
+            .ContentArea{margin:0;padding:14px;gap:10px}
+        }
+        @media(min-width:769px) and (max-width:960px){
+            .Sidebar{width:182px;flex-basis:182px;padding:7px}
+            .TopButtons::before{font-size:13px}
+            .TopButtons .GTextBtn{padding:6px 8px}
+        }
+        @media(max-width:768px){
+            .TopButtons{top:6px;left:8px;right:8px;gap:5px;padding:3px 0}
+            .TopButtons .GTextBtn,.ProfileBar{min-height:38px;padding:6px 9px;font-size:12px}
+            .MainLayout{padding-top:54px;padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+            .ContentArea{padding:11px;margin:0 8px 6px;border-radius:9px}
+            .Sidebar{height:60px;padding:4px 6px;background:var(--bm-bg);border-radius:0;border-color:#cdd2da;box-shadow:none}
+            .SidebarTab{border:1px solid transparent;border-radius:7px;min-height:50px;min-width:64px;padding:4px 7px;font-size:10px}
+            .SidebarTab.active{background:#e3e9f4;border-color:#c9d4e8;color:var(--bm-accent)}
+            .MobileSystemNav{background:var(--bm-bg);border-top:1px solid #cdd2da;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+            .ContentTitle{font-size:16px}
+            .ContentDesc{font-size:11px;margin-bottom:6px}
+            .StaffGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+            .PermissionGrid{grid-template-columns:minmax(0,1fr)}
+            .BusinessDetailGrid,.PartnerGrid,.RecordGrid,.OrderGrid{gap:7px!important}
+            .InventoryGrid.view-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+            .InventoryGrid.view-rows .ItemCardBody{flex-wrap:wrap}
+            .InventoryGrid.view-rows .ItemCardName{flex:1 1 100%}
+            .form-group input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),.form-group select,.form-group textarea{font-size:16px;padding:7px 8px}
+            .ModalContent{max-height:calc(100dvh - 90px - env(safe-area-inset-bottom));padding:12px;gap:9px}
+            #jobTitleList .JobTitleItem{padding:10px!important}
+            #jobTitleList .JobTitleName{padding-right:136px!important;overflow-wrap:anywhere;min-height:30px}
+            .JobMetricCards{max-width:100%}
+            .SummaryCard,.InventoryStat{min-width:0}
+            #businessOverviewStats{gap:7px!important;margin:9px 0 14px!important}
+            #businessOverviewStats .InventoryStat{padding:9px!important;border-radius:8px!important}
+            .BusinessEditActions .GTextBtn{min-height:38px}
+            .EmployeeWizardActions,.FinanceWizardActions,.PartnerWizardActions{gap:5px}
+            .EmployeeWizardActions .GTextBtn,.FinanceWizardActions .GTextBtn,.PartnerWizardActions .GTextBtn{padding:6px 8px}
+        }
+        @media(max-width:350px){.StaffGrid,.InventoryGrid.view-grid{grid-template-columns:1fr!important}.TopButtons::before{display:none}}
+        @media(prefers-reduced-motion:reduce){.GTextBtn,.SidebarTab,.BusinessDetailCard,.StaffCard,.RecordCard,.PartnerCard,.ItemCard,.StockCard,.OrderCard{transition:none}}
+    </style>
 </head>
 
 <body><div class="gridOverlay"></div>
