@@ -32,6 +32,16 @@
         @media(max-width:850px){.Grid{grid-template-columns:repeat(2,minmax(0,1fr))}.Hero{grid-template-columns:1fr}.ReportRow{grid-template-columns:1fr 1fr}.ReportActions{grid-column:1/-1}.Topbar{top:8px}.BrandSub{display:none}}
         @media(max-width:600px){.Shell{width:min(100% - 18px,1180px);margin-top:9px;margin-bottom:84px}.Topbar{padding:10px 11px;border-radius:14px}.TopActions .HomeButton{display:none}.AccountChip span{display:none}.Hero h1{font-size:25px}.Grid{grid-template-columns:1fr}.FormGrid{grid-template-columns:1fr}.Field.full{grid-column:auto}.Toolbar{align-items:stretch;flex-direction:column}.Toolbar .Btn{width:100%}.ReportRow{grid-template-columns:1fr 1fr}.Modal{align-items:flex-end;padding:0}.ModalCard{max-height:92vh;border-radius:18px 18px 0 0}.MobileNav{position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding:0 18px env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;background:#d9d9d9;border-top:1px solid rgba(255,255,255,.55);z-index:99}.MobileNav button{border:0;background:transparent;height:52px;display:grid;place-items:center}.MobileNav .material-symbols-outlined{font-size:23px}}
         .GiCard{border-color:rgba(95,97,232,.38)}.GiBadge{display:inline-flex;align-items:center;gap:5px;color:#4c4eb4;font-size:11px;background:rgba(95,97,232,.1);padding:5px 8px;border-radius:8px}.GiManage{display:grid;gap:7px}.GiManageRow,.GiBusinessRow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.28);border-radius:10px;font-size:12px}.GiBusinessRow{text-align:left;cursor:pointer;width:100%;color:inherit}.GiManageRow span{overflow-wrap:anywhere}.GiManageRow button{flex:none}
+        /* Compact market dashboard */
+        [hidden]{display:none!important}body{background:#e7e8eb;color:#20242c;overscroll-behavior:none}body.ModalOpen{overflow:hidden}.Shell{width:min(1240px,calc(100% - 32px));margin:14px auto 68px}
+        .Topbar{padding:8px 12px;gap:8px;border-radius:10px;background:#f6f7f9;border-color:#d7d9de;box-shadow:0 2px 8px #242b3610;top:8px}.Brand img{width:32px;height:32px;border-radius:7px}.BrandTitle{font-size:15px}.BrandSub{font-size:11px;color:#626b78}.AccountChip{padding:4px 7px;border-radius:7px;background:#e9ebef}.Btn{font-size:12px;font-weight:500;min-height:34px;padding:6px 10px;border:1px solid #d0d4dc;background:#f8f9fb;border-radius:7px;white-space:normal}.Btn:hover{background:#e9edf4}.Btn.primary,.ValuationTabs button.active,.ProfileTabs button.active{background:#354b83;color:white;border-color:#354b83}.Btn.danger{border-color:#e3c4c4;color:#a32c34;background:#fff6f6}.IconBtn{width:34px;padding:0}.material-symbols-outlined{font-size:17px}
+        .Hero{grid-template-columns:minmax(185px,.75fr) minmax(0,2fr);gap:8px;margin-top:10px;align-items:stretch}.Panel{padding:12px;border:1px solid #d5d9e0;border-radius:10px;background:#f7f8fa;box-shadow:none;backdrop-filter:none}.Hero h1{font-size:17px;margin:0 0 4px}.Hero p{font-size:11px;line-height:1.4;color:#66707c}.Stats{grid-template-columns:repeat(4,minmax(0,1fr));gap:0;padding:5px}.Stat{padding:8px 10px;border:0;border-radius:0;background:none;border-right:1px solid #dde0e5}.Stat:last-child{border-right:0}.StatValue{font-size:20px;margin-top:3px;font-variant-numeric:tabular-nums}.StatLabel{font-size:10px;color:#596373;letter-spacing:0}
+        .Tabs{margin:10px 0;gap:3px;border-bottom:1px solid #cdd1d9}.Tab{font-size:12px;border-radius:6px 6px 0 0;padding:8px 12px}.Tab.active{background:#f8f9fb;color:#354b83;box-shadow:inset 0 -2px #354b83}.Toolbar{gap:7px;margin-bottom:8px}.Search input{font-size:12px;border:1px solid #cdd1d9;background:#f7f8fa;border-radius:7px;padding:8px 10px 8px 32px}.Search span{left:9px}.Grid{gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr))}
+        .BusinessCard{padding:11px;background:#f7f8fa;border:1px solid #d5d9e0;border-radius:10px;backdrop-filter:none;transition:background .15s,border-color .15s}.BusinessCard:hover{transform:none;background:#fff;border-color:#9aa6bb}.BusinessHead{gap:8px}.BusinessLogo,.LogoPlaceholder{width:34px;height:34px;border-radius:7px}.BusinessName{font-size:14px}.Ticker,.DetailOwner{color:#657080;font-size:11px}.BusinessDesc{margin:7px 0;min-height:0;font-size:11px;line-height:1.4;color:#566171;overflow-wrap:anywhere}.BusinessCard .BusinessDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.MiniStats{gap:5px}.MiniStats.MarketMetrics{grid-template-columns:repeat(3,minmax(0,1fr))}.MiniStat{background:#eaedf2;border-radius:6px;padding:7px;min-width:0}.MiniStat small,.ReportMetric small{font-size:10px;color:#5c6573}.MiniStat strong,.ReportMetric strong{font-size:12px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.Status{border-radius:5px;padding:3px 6px}.Trust{font-size:10px;color:#657080}.GiCard{border-color:#a8b7d2}.Empty{padding:20px 10px;border-radius:8px;font-size:12px;color:#657080}.Empty .material-symbols-outlined{font-size:25px}
+        .Modal{padding:12px;background:#1e263849}.ModalCard{background:#f5f6f8;border-color:#cdd2da;border-radius:12px;box-shadow:0 12px 40px #202a4033;padding:14px;max-height:92dvh;backdrop-filter:none;overscroll-behavior:contain}.ModalHead{margin-bottom:10px;gap:7px}.ModalHead h2{font-size:16px;overflow-wrap:anywhere}.Field label{font-size:11px;color:#46515e}.Field{gap:4px;min-width:0}.FormGrid{gap:9px}.Field input,.Field select,.Field textarea{border-color:#cdd2da;background:white;font-size:13px;padding:8px;border-radius:6px;min-width:0}.Field textarea{min-height:62px}.ModalActions{margin-top:10px;gap:6px}.Notice,.LimitBox{padding:8px;margin-bottom:8px;border-radius:6px}.DetailHero{gap:9px}.DetailHero .BusinessLogo,.DetailHero .LogoPlaceholder{width:40px;height:40px;border-radius:8px}.DetailHero h2{font-size:16px}.DetailActions{margin:8px 0;gap:6px;flex-wrap:wrap}.DetailActions:empty{display:none}.Divider{margin:10px 0}.SectionTitle{font-size:12px;margin-bottom:6px}.ProfileTabs{display:flex;gap:5px;margin:12px 0 8px;border-bottom:1px solid #d0d4dc;padding-bottom:6px}.ProfileTabs .Btn{min-height:31px}
+        .ValuationPanel{margin:0 0 12px;padding:10px;border-color:#d5d9e0;background:#fff;border-radius:9px}.ValuationHeader strong{font-size:13px;color:#46515e}.ValuationValue{font-size:25px;margin:7px 0 3px;font-variant-numeric:tabular-nums}.ValuationGraph{height:auto;max-height:260px;margin:4px 0;overflow:visible}.ChartLegend{display:flex;gap:12px;flex-wrap:wrap;color:#586373;font-size:10px;margin:4px 0}.ChartLegend span{display:flex;align-items:center;gap:4px}.ChartLegend i{width:15px;border-top:2px solid #4f46e5}.ChartLegend span:nth-child(2) i{border-top:2px dashed #a16207}.GraphReadout{font-size:11px;color:#556171;min-height:16px}.ModelDetails{font-size:11px;color:#556171;margin-top:7px}.ModelDetails summary{cursor:pointer}.ModelDetails p{line-height:1.5;margin:5px 0}.Hint{color:#626c78}.ReportList,.ModerationList,.ShareRows{gap:5px}.ReportRow,.ShareRow,.GiManageRow,.GiBusinessRow{padding:8px;border:1px solid #d9dde4;border-radius:7px;background:#fff}.ReportRow{gap:6px;grid-template-columns:minmax(120px,1.5fr) repeat(3,minmax(65px,.7fr)) auto}.ReportTitle{font-size:12px;overflow-wrap:anywhere}.ReportMeta{color:#657080;overflow-wrap:anywhere}.ShareSummary{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:8px 0}.ShareRow .MiniStats{grid-template-columns:repeat(4,minmax(0,1fr))}.ShareRow .Btn{margin-top:5px}.ShareRow{overflow-wrap:anywhere}#profile-share-panel>.Divider{display:none}.GiBadge{border-radius:5px;padding:3px 5px}.MobileNav{background:#e7e8eb}
+        @media(max-width:850px){.Hero{grid-template-columns:1fr}.ReportRow{grid-template-columns:1fr 1fr}.ReportActions{grid-column:1/-1}.ShareSummary{grid-template-columns:repeat(3,minmax(0,1fr))}}
+        @media(max-width:600px){.Shell{width:calc(100% - 16px);margin:8px auto 76px}.Hero{gap:5px;margin-top:6px}.Hero>.Panel:first-child{padding:8px}.Hero h1{font-size:15px}.Stats{padding:3px}.Stat{padding:6px 4px}.StatLabel{font-size:9px}.StatValue{font-size:16px}.Tabs{margin:7px 0}.Tab{padding:8px 9px}.Toolbar{flex-direction:row;align-items:center}.Toolbar .Btn{width:auto;max-width:45%;flex-shrink:0}.Grid{grid-template-columns:1fr}.Modal{padding:0;align-items:flex-end}.ModalCard{border-radius:12px 12px 0 0;max-height:94dvh;padding:11px 11px calc(12px + env(safe-area-inset-bottom))}.FormGrid{grid-template-columns:1fr}.Field input,.Field textarea,.Field select{font-size:16px}.ShareSummary{grid-template-columns:repeat(2,minmax(0,1fr))}.ShareRow .MiniStats{grid-template-columns:repeat(2,minmax(0,1fr))}.ValuationGraph{max-height:none}.ChartLegend{gap:8px}.ReportRow>div:last-child:empty{display:none}.BusinessCard .BusinessDesc{-webkit-line-clamp:2}}
     </style>
 </head>
 <body>
@@ -49,8 +59,8 @@
 
     <section class="Hero">
         <div class="Panel">
-            <h1>Business reporting, with visible trust.</h1>
-            <p>Register a Bloxburg business, publish income reports, keep a permanent report history, and distinguish moderator-approved figures from reports that are still awaiting review.</p>
+            <h1>Market overview</h1>
+            <p>Registered businesses, simulated share prices and financial reports.</p>
         </div>
         <div class="Panel Stats">
             <div class="Stat"><div class="StatLabel">Businesses</div><div class="StatValue" id="stat-businesses">0</div></div>
@@ -130,7 +140,7 @@
 
 <div class="Modal" id="share-modal" onclick="if(event.target===this)closeModal('share-modal')">
     <div class="ModalCard"><div class="ModalHead"><h2>Prebuy shares</h2><button class="Btn IconBtn" onclick="closeModal('share-modal')"><span class="material-symbols-outlined">close</span></button></div>
-    <div class="Notice info">This records a virtual purchase request at the quoted price. Coordinate the in-game payment with the owner, who can mark it settled. No real money or game currency is transferred here.</div>
+    <div class="Notice info" id="share-notice">Reserve shares at the quoted price, then arrange in-game payment with the owner. No automatic transfer takes place.</div>
     <input type="hidden" id="share-business-id"><div class="Field"><label for="share-quantity">Number of shares</label><input id="share-quantity" type="number" min="1" step="1" value="1" oninput="updateShareQuote()"></div>
     <div id="share-quote" class="ShareSummary"></div><div class="ModalActions"><button class="Btn" onclick="closeModal('share-modal')">Cancel</button><button id="share-submit" class="Btn primary" onclick="submitShareOrder()">Request purchase</button></div></div>
 </div>
@@ -170,6 +180,9 @@
     const SHARE_SUPPLY = 10000;
     const EARNINGS_MULTIPLE = 6;
     let chart_view = 'stocks';
+    let detail_view = 'reports';
+    let modal_return = null;
+    let busy_modal_id = null;
     let marketState = emptyState();
     let activeTab = 'market';
     let activeBusinessId = null;
@@ -468,7 +481,7 @@
         return '<article class="BusinessCard" onclick="openBusinessDetail(\''+escapeHtml(business.id)+'\')">'+
             '<div class="BusinessHead">'+logo+'<div style="min-width:0;flex:1"><div class="BusinessName">'+escapeHtml(business.name)+'</div><div class="Ticker">'+escapeHtml(business.ticker||'')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
             '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(business.giFranchise===true?'<div style="margin-top:8px">'+giBadge()+'</div>':'')+'</div>'+
-            '<div class="MiniStats"><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Latest approved profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
+            '<div class="MiniStats MarketMetrics"><div class="MiniStat"><small>Share price</small><strong>'+priceLabel(currentPrice(business))+'</strong></div><div class="MiniStat"><small>Last income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Last profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
             '<div style="display:flex;align-items:center;margin-top:11px">'+status+'<span class="Trust">'+escapeHtml(getTrustLabel(business))+'</span></div>'+
             '</article>';
     }
@@ -545,8 +558,32 @@
     }
     window.setTab=setTab;
 
-    function openModal(id){document.getElementById(id).classList.add('open');}
-    function closeModal(id){document.getElementById(id).classList.remove('open');}
+    // Only one modal is visible. Child forms can return to their business profile.
+    function openModal(id, return_business_id=null){
+        if(busy_modal_id)return;
+        const modal=document.getElementById(id);
+        if(!modal)return;
+        const profile=document.getElementById('business-modal');
+        const return_scroll=profile.classList.contains('open')?profile.querySelector('.ModalCard').scrollTop:0;
+        modal_return=return_business_id===null?null:{modalId:id,businessId:return_business_id,scrollTop:return_scroll};
+        document.querySelectorAll('.Modal.open').forEach(el=>el.classList.remove('open'));
+        modal.classList.add('open');
+        modal.querySelector('.ModalCard').scrollTop=0;
+        document.body.classList.add('ModalOpen');
+    }
+    function closeModal(id, completed=false){
+        const modal=document.getElementById(id);
+        if(!modal||!modal.classList.contains('open'))return;
+        if(busy_modal_id===id&&!completed)return;
+        if(completed&&busy_modal_id===id)busy_modal_id=null;
+        modal.classList.remove('open');
+        const target=modal_return&&modal_return.modalId===id?modal_return:null;
+        modal_return=null;
+        if(target&&businessById(target.businessId)){
+            openBusinessDetail(target.businessId);
+            document.getElementById('business-modal').querySelector('.ModalCard').scrollTop=target.scrollTop;
+        }else document.body.classList.remove('ModalOpen');
+    }
     window.closeModal=closeModal;
 
     function openRegisterBusiness(){
@@ -596,7 +633,7 @@
     window.registerBusiness=registerBusiness;
 
     function openReportModal(businessId){
-        if(!requireAccount()) return;
+        if(busy_modal_id||!requireAccount()) return;
         const business=businessById(businessId);
         if(!business||!isBusinessOwner(business)){showMessage('Only the registered owner can submit reports for this business.');return;}
         document.getElementById('report-business-id').value=business.id;
@@ -608,12 +645,13 @@
         const remaining=remainingReportSlots(business);
         document.getElementById('report-limit-box').textContent='Submission limit: '+REPORT_LIMIT_PER_24_HOURS+' reports per business per rolling 24 hours. '+remaining+' remaining.';
         document.getElementById('report-submit').disabled=remaining<=0;
-        openModal('report-modal');
+        openModal('report-modal',business.id);
+        document.getElementById('report-period').focus();
     }
     window.openReportModal=openReportModal;
 
     async function submitReport(){
-        if(!requireAccount()) return;
+        if(busy_modal_id||!requireAccount()) return;
         const businessId=document.getElementById('report-business-id').value;
         const business=businessById(businessId);
         if(!business||!isBusinessOwner(business)) return;
@@ -626,12 +664,13 @@
         if(!Number.isFinite(revenue)||revenue<0){document.getElementById('report-revenue').focus();return;}
         if(!Number.isFinite(expenses)||expenses<0){document.getElementById('report-expenses').focus();return;}
         const button=document.getElementById('report-submit');
+        busy_modal_id='report-modal';
         button.disabled=true;
         try{
             const evidenceUrl=evidence?await uploadAsset(evidence):'';
             await mutateState(function(state){
                 const target=state.businesses.find(function(b){return String(b.id)===String(businessId);});
-                if(!target) throw new Error('Business no longer exists.');
+                if(!target||!isBusinessOwner(target)) throw new Error('Business unavailable or permission denied.');
                 const cutoff=Date.now()-24*60*60*1000;
                 const recent=(target.reports||[]).filter(function(r){return Number(r.submittedAt||0)>=cutoff && String(r.submittedByUsername||'').toLowerCase()===currentUsername().toLowerCase();});
                 if(recent.length>=REPORT_LIMIT_PER_24_HOURS) throw new Error('Report limit reached. Try again after the rolling 24-hour window resets.');
@@ -652,10 +691,9 @@
                     moderatorNote:''
                 });
             });
-            closeModal('report-modal');
-            openBusinessDetail(businessId);
+            closeModal('report-modal',true);
         }catch(error){showMessage(error.message);}
-        finally{button.disabled=false;}
+        finally{if(busy_modal_id==='report-modal')busy_modal_id=null;button.disabled=false;}
     }
     window.submitReport=submitReport;
 
@@ -750,7 +788,7 @@
             const average=profit_sum/periods.size;
             const net_worth=retained;
             const equity=Math.max(0,net_worth+Math.max(0,average)*EARNINGS_MULTIPLE);
-            return {at:Number(report.submittedAt||0),label:String(report.period||formatDate(report.submittedAt)),status:report.status,netWorth:net_worth,price:Math.round(equity/SHARE_SUPPLY*100)/100};
+            return {at:Number(report.submittedAt||0),eventKey:JSON.stringify([String(business.id),report.id!=null?String(report.id):'legacy-'+(business.reports||[]).indexOf(report)]),status:report.status,netWorth:net_worth,price:Math.round(equity/SHARE_SUPPLY*100)/100};
         });
     }
 
@@ -782,7 +820,7 @@
         const field=chart_view==='networth'?'netWorth':'price';
         const last=verified[verified.length-1], pending=provisional[provisional.length-1];
         const value=last?money(last[field]):'—';
-        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="Hint">Solid line: approved reports. Dashed line: approved and pending reports. Rejected reports excluded. Same-period updates replace prior figures. Net worth assumes zero initial equity and retained profits; actual assets, liabilities and distributions are unknown. Share value adds six times average positive period profit to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM aggregates currently linked franchise histories; it has no direct income or shares for purchase.':'')+'</div></div>';
+        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="ChartLegend"><span><i></i> Approved</span><span><i></i> Provisional</span><span>One point per eligible report</span></div><details class="ModelDetails"><summary>Valuation method</summary><p>Rejected reports are excluded. Same-period updates replace prior figures. Net worth assumes zero initial equity and retained profits; assets, liabilities and distributions are unknown. Share value adds six times average positive period profit to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM aggregates currently linked franchise histories; it has no direct income or shares for purchase.':'')+'</p></details></div>';
         document.getElementById('chart-stocks').onclick=function(){chart_view='stocks';renderValuation(business);};
         document.getElementById('chart-networth').onclick=function(){chart_view='networth';renderValuation(business);};
         drawValuationGraph(verified,provisional,field);
@@ -794,25 +832,31 @@
         if(!all.length){host.innerHTML='<div class="Empty">Submit an income report to begin the financial history.</div>';return;}
         const ns='http://www.w3.org/2000/svg';
         const svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 640 250');svg.setAttribute('class','ValuationGraph');svg.setAttribute('role','img');svg.setAttribute('aria-label','Financial report history chart');
-        const min_at=Math.min(...all.map(p=>p.at)),max_at=Math.max(...all.map(p=>p.at));
+        const report_positions=new Map(provisional.map((p,i)=>[p.eventKey,i]));
+        const count=provisional.length;
         let low=Math.min(0,...all.map(p=>p[field])),high=Math.max(0,...all.map(p=>p[field]));
         if(high===low) high=low+1;
-        const x=p=>min_at===max_at?332:82+(p.at-min_at)/(max_at-min_at)*536;
+        const x=p=>count<=1?350:82+report_positions.get(p.eventKey)/(count-1)*536;
         const y=p=>220-(p[field]-low)/(high-low)*195;
         function el(tag,attrs,text){const node=document.createElementNS(ns,tag);Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,String(v)));if(text!==undefined)node.textContent=text;svg.appendChild(node);return node;}
         for(let i=0;i<=4;i++){const v=low+(high-low)*i/4,yy=y({[field]:v});el('line',{x1:82,y1:yy,x2:618,y2:yy,stroke:'#888','stroke-opacity':.2});el('text',{x:76,y:yy+4,'text-anchor':'end'},money(v));}
         function series(points,color,dash){
             if(!points.length)return;
             el('polyline',{points:points.map(p=>x(p)+','+y(p)).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-linejoin':'round','stroke-dasharray':dash});
-            points.forEach(function(p){const dot=el('circle',{cx:x(p),cy:y(p),r:3,fill:color});const title=document.createElementNS(ns,'title');title.textContent=p.label+' · '+p.status+' · '+money(p[field]);dot.appendChild(title);});
+            points.forEach(function(p){const dot=el('circle',{cx:x(p),cy:y(p),r:3,fill:color});const title=document.createElementNS(ns,'title');title.textContent='Report '+(report_positions.get(p.eventKey)+1)+' · '+p.status+' · '+money(p[field]);dot.appendChild(title);dot.setAttribute('tabindex','0');dot.setAttribute('aria-label',title.textContent);dot.addEventListener('click',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});dot.addEventListener('focus',()=>{document.getElementById('graph-point-value').textContent=title.textContent;});});
         }
         series(provisional,'#a16207','6 4');series(verified,'#4f46e5','none');
-        el('text',{x:82,y:242},new Date(min_at).toLocaleDateString());if(max_at!==min_at)el('text',{x:618,y:242,'text-anchor':'end'},new Date(max_at).toLocaleDateString());
         host.appendChild(svg);
+        const readout=document.createElement('div');readout.id='graph-point-value';readout.className='GraphReadout';readout.setAttribute('aria-live','polite');readout.textContent='Select a report point to view its value.';host.appendChild(readout);
     }
 
     function ordersFor(business_id,state=marketState){
         return (state.shareOrders||[]).filter(o=>String(o.businessId)===String(business_id));
+    }
+
+    function availableShares(business_id,state=marketState){
+        const reserved=ordersFor(business_id,state).filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
+        return Math.max(0,SHARE_SUPPLY-reserved);
     }
 
     function ownOrder(order){
@@ -841,7 +885,7 @@
             const gain=price===null?null:(price-Number(order.unitPrice))*Number(order.quantity);
             row.innerHTML='<div class="ReportTitle">@'+escapeHtml(order.buyerUsername)+' · '+escapeHtml(order.status)+'</div><div class="ReportMeta">'+escapeHtml(formatDate(order.createdAt))+' · '+escapeHtml(order.id)+'</div><div class="MiniStats"><div class="MiniStat"><small>Shares</small><strong>'+Number(order.quantity).toLocaleString()+'</strong></div><div class="MiniStat"><small>Purchase price</small><strong>'+money(order.unitPrice)+'</strong></div><div class="MiniStat"><small>Purchase total</small><strong>'+money(order.total)+'</strong></div><div class="MiniStat"><small>Unrealized '+(order.status==='pending'?'projected ':'')+'gain / loss</small><strong>'+(order.status==='cancelled'?'—':priceLabel(gain))+'</strong></div></div>';
             function action(label,status){const btn=document.createElement('button');btn.className='Btn';btn.textContent=label;btn.onclick=()=>changeShareOrder(order.id,status);row.appendChild(btn);}
-            if(order.status==='pending'){if(owner)action('Confirm in-game settlement','settled');if(owner||ownOrder(order))action('Cancel request','cancelled');}
+            if(order.status==='pending'){if(owner)action(ownOrder(order)?'Confirm own allocation':'Confirm in-game settlement','settled');if(owner||ownOrder(order))action('Cancel request','cancelled');}
             host.appendChild(row);
         });
     }
@@ -853,12 +897,12 @@
         const orders=ordersFor(business.id);
         const reserved=orders.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
         const own=orders.filter(ownOrder);
-        const purchase=document.createElement('button');purchase.className='Btn primary';purchase.style.marginTop='10px';purchase.textContent='Prebuy shares · '+priceLabel(price);purchase.disabled=price===null||price<=0||reserved>=SHARE_SUPPLY||isBusinessOwner(business);purchase.onclick=()=>openShareModal(business.id);host.appendChild(purchase);
+        const purchase=document.createElement('button');purchase.className='Btn primary';purchase.style.marginTop='10px';purchase.textContent='Prebuy shares · '+priceLabel(price);purchase.disabled=price===null||price<=0||reserved>=SHARE_SUPPLY;purchase.onclick=()=>openShareModal(business.id);host.appendChild(purchase);
         const availability=document.createElement('p');availability.className='Hint';availability.textContent=Math.max(0,SHARE_SUPPLY-reserved).toLocaleString()+' shares available';host.appendChild(availability);
         if(account()){const summary=document.createElement('div');summary.innerHTML=shareSummaryHtml(shareTotals(own,price));host.appendChild(summary);}
         if(isBusinessOwner(business)){const heading=document.createElement('div');heading.className='SectionTitle';heading.textContent='Owner board · purchase requests and shareholders';host.appendChild(heading);const totals=document.createElement('div');totals.innerHTML=shareSummaryHtml(shareTotals(orders,price));host.appendChild(totals);}
         const rows=document.createElement('div');rows.className='ShareRows';renderOrderRows(rows,isBusinessOwner(business)?orders:own,business,isBusinessOwner(business));host.appendChild(rows);
-        document.getElementById('business-detail').appendChild(host);
+        document.getElementById('profile-share-panel').appendChild(host);
     }
 
     function renderPortfolio(){
@@ -876,40 +920,48 @@
     let quoted_price=null;
     function openShareModal(id){
         if(!requireAccount())return;
-        const business=businessById(id);if(!business||id===GI_LISTING_ID||isBusinessOwner(business))return;
+        const business=businessById(id);if(!business||business.id===GI_LISTING_ID||busy_modal_id)return;
         quoted_price=currentPrice(business);if(quoted_price===null||quoted_price<=0)return;
-        document.getElementById('share-business-id').value=id;document.getElementById('share-quantity').value=1;updateShareQuote();openModal('share-modal');
+        document.getElementById('share-business-id').value=id;
+        document.getElementById('share-quantity').value=1;
+        document.getElementById('share-notice').textContent=isBusinessOwner(business)
+            ?'Record a founder share purchase at the approved price. Confirm the allocation in your owner board after recording it in-game. No currency is transferred automatically.'
+            :'Reserve shares at the quoted price, then arrange in-game payment with the owner. No automatic transfer takes place.';
+        updateShareQuote();openModal('share-modal',id);
     }
 
     function updateShareQuote(){
         const quantity=Number(document.getElementById('share-quantity').value);
         document.getElementById('share-quote').innerHTML='<div class="MiniStat"><small>Quoted share price</small><strong>'+priceLabel(quoted_price)+'</strong></div><div class="MiniStat"><small>Total purchase</small><strong>'+money((Number.isSafeInteger(quantity)&&quantity>0?quantity:0)*quoted_price)+'</strong></div>';
-        document.getElementById('share-submit').disabled=!Number.isSafeInteger(quantity)||quantity<1||quantity>SHARE_SUPPLY||!quoted_price;
+        const id=document.getElementById('share-business-id').value;
+        const available=availableShares(id);
+        document.getElementById('share-quantity').max=String(available);
+        document.getElementById('share-submit').disabled=busy_modal_id==='share-modal'||!Number.isSafeInteger(quantity)||quantity<1||quantity>available||!quoted_price;
     }
     window.updateShareQuote=updateShareQuote;
 
     async function submitShareOrder(){
-        if(!requireAccount())return;
+        if(busy_modal_id||!requireAccount())return;
         const id=document.getElementById('share-business-id').value,quantity=Number(document.getElementById('share-quantity').value),quote=quoted_price;
         if(!Number.isSafeInteger(quantity)||quantity<1||quantity>SHARE_SUPPLY||!Number.isFinite(quote)||quote<=0)return;
-        const button=document.getElementById('share-submit');button.disabled=true;
+        const button=document.getElementById('share-submit');busy_modal_id='share-modal';button.disabled=true;
         const buyer_username=currentUsername(),buyer_id=currentRobloxId();
         try{await mutateState(function(state){
             if(currentUsername()!==buyer_username||currentRobloxId()!==buyer_id)throw new Error('Account changed.');
             const business=state.businesses.find(b=>String(b.id)===id);
-            if(!business||isBusinessOwner(business))throw new Error('Purchase unavailable.');
+            if(!business||business.id===GI_LISTING_ID)throw new Error('Purchase unavailable.');
             const price=currentPrice(business);if(price!==quote)throw new Error('Price changed. Close and reopen the purchase dialog for a new quote.');
-            const reserved=ordersFor(id,state).filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
-            if(reserved+quantity>SHARE_SUPPLY)throw new Error('Not enough available shares.');
+            if(quantity>availableShares(id,state))throw new Error('Not enough available shares.');
             if(!Array.isArray(state.shareOrders))state.shareOrders=[];
             state.shareOrders.push({id:randomId('share'),businessId:id,buyerUsername:buyer_username,buyerRobloxId:buyer_id,quantity,unitPrice:price,total:Math.round(quantity*price*100)/100,status:'pending',createdAt:Date.now()});
-        });closeModal('share-modal');}catch(error){showMessage(error.message);}finally{updateShareQuote();}
+        });closeModal('share-modal',true);}catch(error){showMessage(error.message);}finally{if(busy_modal_id==='share-modal')busy_modal_id=null;updateShareQuote();}
     }
     window.submitShareOrder=submitShareOrder;
 
     async function changeShareOrder(id,status){
         if(!requireAccount()||!['settled','cancelled'].includes(status))return;
-        if(!confirm(status==='settled'?'Confirm that the in-game payment and share transfer have been completed?':'Cancel this purchase request?'))return;
+        const existing=(marketState.shareOrders||[]).find(o=>o.id===id);
+        if(!confirm(status==='settled'?(existing&&ownOrder(existing)?'Confirm your own share allocation has been recorded in-game?':'Confirm that the in-game payment and share transfer have been completed?'):'Cancel this purchase request?'))return;
         try{await mutateState(function(state){
             const order=(state.shareOrders||[]).find(o=>o.id===id);
             if(!order||order.status!=='pending')throw new Error('Request is no longer pending.');
@@ -938,20 +990,32 @@
             (isAdmin()?'<div style="margin-bottom:10px"><button class="Btn" id="gi-link-button" type="button">'+(business.giFranchise===true?'Unlink from GLHM':'Link to GLHM')+'</button></div>':'')+
             '<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="MiniStat"><small>Approved reports</small><strong>'+approved.length+'</strong></div><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Trust</small><strong>'+escapeHtml(getTrustLabel(business))+'</strong></div></div>'+
-            '<div class="Divider"></div><div class="SectionTitle">Report History ('+reports.length+')</div>'+
-            (reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>');
+            '<div class="ProfileTabs" role="tablist" aria-label="Business details"><button type="button" class="Btn" id="profile-reports-tab" role="tab" aria-controls="profile-report-panel">Reports ('+reports.length+')</button><button type="button" class="Btn" id="profile-shares-tab" role="tab" aria-controls="profile-share-panel">Shares</button></div>'+
+            '<section id="profile-report-panel" role="tabpanel">'+(reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>')+'</section><section id="profile-share-panel" role="tabpanel" hidden></section>';
         const parent_button=document.getElementById('gi-parent-button');
         if(parent_button) parent_button.onclick=function(){openBusinessDetail(GI_LISTING_ID);};
         const link_button=document.getElementById('gi-link-button');
         if(link_button) link_button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,link_button);};
         renderShareBoard(business);
+        function selectDetailView(view){
+            detail_view=view;
+            ['reports','shares'].forEach(name=>{
+                const tab=document.getElementById('profile-'+name+'-tab');
+                tab.classList.toggle('active',name===view);tab.setAttribute('aria-selected',String(name===view));
+            });
+            document.getElementById('profile-report-panel').hidden=view!=='reports';
+            document.getElementById('profile-share-panel').hidden=view!=='shares';
+        }
+        document.getElementById('profile-reports-tab').onclick=()=>selectDetailView('reports');
+        document.getElementById('profile-shares-tab').onclick=()=>selectDetailView('shares');
+        selectDetailView(detail_view);
         const delete_button=document.getElementById('delete-business-button');
         if(delete_button)delete_button.onclick=()=>deleteBusiness(business.id,delete_button);
     }
 
     function openBusinessDetail(id){
-        if(!businessById(id))return;
-        if(String(activeBusinessId)!==String(id))chart_view='stocks';
+        if(busy_modal_id||!businessById(id))return;
+        if(String(activeBusinessId)!==String(id)){chart_view='stocks';detail_view='reports';}
         renderBusinessDetail(id);
         openModal('business-modal');
     }
@@ -997,7 +1061,10 @@
     }
 
     document.addEventListener('keydown',function(event){
-        if(event.key==='Escape') document.querySelectorAll('.Modal.open').forEach(function(modal){modal.classList.remove('open');});
+        if(event.key==='Escape'){
+            const modal=document.querySelector('.Modal.open');
+            if(modal){event.preventDefault();closeModal(modal.id);}
+        }
     });
 
     load();
