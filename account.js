@@ -239,9 +239,30 @@
         notify('Profile picture updated');
         return result.account.pfp;
     }
+    const roblox_search_cache = new Map();
+    const roblox_search_pending = new Map();
+    let roblox_search_retry_at = 0;
     async function searchRobloxUsers(query) {
-        const result = await request('search?q=' + encodeURIComponent(query.trim()), {}, null);
-        return result.users || [];
+        const key = query.trim().toLowerCase();
+        if (key.length < 3) return [];
+        const cached = roblox_search_cache.get(key);
+        if (cached && Date.now() < cached.expires) return cached.users;
+        if (roblox_search_pending.has(key)) return roblox_search_pending.get(key);
+        if (Date.now() < roblox_search_retry_at) throw Object.assign(new Error('Roblox lookup is temporarily limited. You can enter the exact username and continue.'), {status:429});
+        const task = request('search?q=' + encodeURIComponent(key), {}, null).then(result => {
+            const users = result.users || [];
+            if (roblox_search_cache.size >= 100) roblox_search_cache.delete(roblox_search_cache.keys().next().value);
+            roblox_search_cache.set(key, {users, expires:Date.now()+5*60*1000});
+            return users;
+        }).catch(error => {
+            if (error.status === 429) {
+                roblox_search_retry_at = Date.now()+60000;
+                throw Object.assign(new Error('Roblox lookup is temporarily limited. You can enter the exact username and continue.'), {status:429});
+            }
+            throw error;
+        }).finally(() => roblox_search_pending.delete(key));
+        roblox_search_pending.set(key, task);
+        return task;
     }
     async function lookupRobloxUser(id) {
         const result = await request('roblox?id=' + encodeURIComponent(id), {}, null);
@@ -313,7 +334,8 @@
     }
     // Avatar cache is device-local and deliberately excluded from cloud app data.
     const AVATAR_CHECK_INTERVAL = 15 * 60 * 1000;
-    const AVATAR_RETRY_INTERVAL = 5 * 60 * 1000;
+    const AVATAR_RETRY_INTERVAL = 60 * 1000;
+    const AVATAR_NEXT_VERSION = '_next_v2';
     let avatar_request = null;
     let avatar_memory = null;
     const avatarKey = id => '__ttcAccountAvatar_' + String(id);
@@ -321,21 +343,24 @@
         if (avatar_memory?.id === String(id)) return avatar_memory;
         try {
             const value = JSON.parse(localStorage.getItem(avatarKey(id)) || 'null');
-            if (value?.id === String(id) && typeof value.url === 'string' && validAvatarImage(value.image)) return value;
+            if (value?.id === String(id) && validAvatarUrl(value.url) && validAvatarImage(value.image)) return value;
         } catch {}
         return null;
     }
     function validAvatarImage(image) {
         return typeof image === 'string' && image.length <= 360000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image);
     }
+    function validAvatarUrl(value) {
+        try { const url = new URL(value); return url.protocol === 'https:' && (url.hostname === 'rbxcdn.com' || url.hostname.endsWith('.rbxcdn.com')); } catch { return false; }
+    }
     function displayAvatar(id, image) {
-        if (String(state()?.account?.id) !== String(id) || !validAvatarImage(image)) return;
+        if (String(state()?.account?.id) !== String(id) || (!validAvatarImage(image) && !validAvatarUrl(image))) return;
         const holder = document.getElementById('accountAvatar');
         if (!holder || holder.dataset.accountId !== String(id) || holder.dataset.image === image) return;
         const img = document.createElement('img');
         img.alt = 'Roblox profile picture'; img.width = 44; img.height = 44;
         img.onload = () => {
-            if (!holder.isConnected || String(state()?.account?.id) !== String(id)) return;
+            if (!holder.isConnected || String(state()?.account?.id) !== String(id) || (validAvatarUrl(image) && validAvatarImage(holder.dataset.image))) return;
             holder.replaceChildren(img); holder.dataset.image = image;
         };
         img.src = image;
@@ -349,16 +374,18 @@
             if (state()?.token !== current.token) return;
             const cached = cachedAvatar(id);
             if (cached) displayAvatar(id, cached.image);
+            else if (validAvatarUrl(current.account.pfp)) displayAvatar(id, current.account.pfp);
             let next_check = 0;
-            try { next_check = Number(localStorage.getItem(avatarKey(id) + '_next')) || 0; } catch {}
+            try { next_check = Number(localStorage.getItem(avatarKey(id) + AVATAR_NEXT_VERSION)) || 0; } catch {}
             if (Date.now() < next_check || (cached && Date.now() - cached.checkedAt < AVATAR_CHECK_INTERVAL)) return;
             const rememberCheck = delay => {
-                try { nativeSet.call(localStorage, avatarKey(id) + '_next', String(Date.now() + delay)); } catch {}
+                try { nativeSet.call(localStorage, avatarKey(id) + AVATAR_NEXT_VERSION, String(Date.now() + delay)); } catch {}
             };
             try {
                 const result = await request('pfp', { headers: cached ? {'X-Cached-Avatar': cached.url} : {} }, current.token);
                 if (state()?.token !== current.token) return;
-                if (result.pending) { rememberCheck(AVATAR_RETRY_INTERVAL); return; }
+                if (!validAvatarUrl(result.url)) { rememberCheck(AVATAR_RETRY_INTERVAL); return; }
+                if (!cached) displayAvatar(id, result.url);
                 let image;
                 if (result.unchanged && cached && result.url === cached.url) image = cached.image;
                 else if (validAvatarImage(result.image) && typeof result.url === 'string') {
@@ -366,12 +393,23 @@
                     test.src = result.image;
                     await test.decode();
                     image = result.image;
-                } else throw new Error('Invalid avatar response');
+                } else {
+                    // A CDN download may fail server-side; try the public Roblox URL in the browser.
+                    try {
+                        const response = await fetch(result.url, {signal: AbortSignal.timeout(5000)});
+                        if (!response.ok) throw new Error('Avatar unavailable');
+                        const blob = await response.blob();
+                        if (blob.size > 256 * 1024 || !/^image\/(png|jpeg|webp)$/i.test(blob.type)) throw new Error('Invalid avatar image');
+                        image = await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+                        if (!validAvatarImage(image)) throw new Error('Invalid avatar image');
+                        const test = new Image(); test.src = image; await test.decode();
+                    } catch { if (!cached || cached.url !== result.url) displayAvatar(id, result.url); rememberCheck(AVATAR_RETRY_INTERVAL); return; }
+                }
                 if (state()?.token !== current.token) return;
-                const value = { id, url: result.url, image, checkedAt: Date.now() };
+                const value = { id, url: result.url, image, checkedAt: result.pending ? 0 : Date.now() };
                 avatar_memory = value;
                 try { nativeSet.call(localStorage, avatarKey(id), JSON.stringify(value)); } catch {}
-                rememberCheck(AVATAR_CHECK_INTERVAL);
+                rememberCheck(result.pending ? AVATAR_RETRY_INTERVAL : AVATAR_CHECK_INTERVAL);
                 displayAvatar(id, image);
             } catch { rememberCheck(AVATAR_RETRY_INTERVAL); }
         };
@@ -467,6 +505,7 @@
         if (current?.token) {
             const cached = cachedAvatar(current.account.id);
             if (cached) displayAvatar(current.account.id, cached.image);
+            else if (validAvatarUrl(current.account.pfp)) displayAvatar(current.account.id, current.account.pfp);
             refreshAvatar().catch(() => {});
         }
         host.querySelector('#accountLogout').onclick = async event => {
@@ -574,10 +613,10 @@
             if (input.value.trim().length < 3) return;
             searchTimer = setTimeout(async () => {
                 try {
-                    const result = await request('search?q=' + encodeURIComponent(input.value.trim()), {}, null);
+                    const users = await searchRobloxUsers(input.value);
                     if (version !== searchVersion) return;
-                    message.textContent = result.users.length ? '' : 'No Roblox users found.';
-                    for (const user of result.users) {
+                    message.textContent = users.length ? '' : 'No Roblox users found.';
+                    for (const user of users) {
                         const button = document.createElement('button');
                         button.type = 'button'; button.className = 'AccountSuggestion';
                         const display = document.createElement('span'); display.className = 'AccountSuggestionDisplay'; display.textContent = user.displayName || user.username;
@@ -586,9 +625,9 @@
                         button.onclick = () => { ++searchVersion; input.value = user.username; suggestions.replaceChildren(); suggestions.classList.remove('open'); message.textContent = `Selected @${user.username}`; };
                         suggestions.append(button);
                     }
-                    suggestions.classList.toggle('open', result.users.length > 0);
+                    suggestions.classList.toggle('open', users.length > 0);
                 } catch (error) { if (version === searchVersion) message.textContent = error.message; }
-            }, 350);
+            }, 650);
         };
 
         form.onsubmit = async event => {
