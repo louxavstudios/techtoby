@@ -144,7 +144,7 @@
         running=work;
         try{await work;}
         catch(error){
-            notify(error.status===401?'Session is no longer valid. Local changes are retained; sign in again or log out.':'Cloud sync will retry automatically. Local changes retained: '+error.message);
+            notify(error.status===401?'The server no longer recognizes this sign-in. Your local changes are safe. Log out and sign in again to reconnect.':'Cloud sync will retry automatically. Local changes retained: '+error.message);
             throw error;
         }finally{
             if(running===work)running=null;
@@ -314,20 +314,31 @@
     function mount() {
         const host = document.getElementById('accountSettings');
         if (!host) return;
-        host.innerHTML = `<div class="SettingsCardTitle">Techtoby Account</div>
-            <div class="AccountSignedInRow" id="accountSignedInRow" hidden>
-                <div id="accountIdentity"></div>
-                <div id="accountSignedIn">
-                    <button type="button" class="GTextBtn" id="accountUploadPicture">Upload picture</button>
+        host.innerHTML = `<div class="AccountSignedInRow" id="accountSignedInRow" hidden>
+                <section class="AccountProfile" aria-label="Your profile">
+                    <div id="accountIdentity"></div>
+                    <button type="button" class="GTextBtn" id="accountUploadPicture">Change picture</button>
                     <input type="file" id="accountPictureFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-                    <button type="button" class="GTextBtn" id="accountSave">Save now</button>
-                    <button type="button" class="GTextBtn" id="accountReload">Sync now</button>
-                    <button type="button" class="GTextBtn" id="accountRecovery">Recovery backup</button>
-                    <button type="button" class="GTextBtn" id="accountLogout">Log out</button>
+                </section>
+                <div id="accountSignedIn">
+                    <section class="AccountSection">
+                        <div class="AccountSectionInfo"><h3>Cloud sync</h3><p>Your app data is saved automatically while you are signed in.</p>
+                        <p class="AccountStatus" data-account-status role="status" aria-live="polite"></p></div>
+                        <button type="button" class="GTextBtn primary" id="accountReload">Sync now</button>
+                    </section>
+                    <section class="AccountSection">
+                        <div class="AccountSectionInfo"><h3>Recovery backup</h3><p>Download any local recovery copies of unsaved or conflicting app data.</p></div>
+                        <button type="button" class="GTextBtn" id="accountRecovery">Download backup</button>
+                    </section>
+                    <section class="AccountSection">
+                        <div class="AccountSectionInfo"><h3>Sign-in</h3><p>You stay signed in on this device until you log out. Logging out saves your changes first.</p></div>
+                        <button type="button" class="GTextBtn danger" id="accountLogout">Log out</button>
+                    </section>
                 </div>
             </div>
-            <p data-account-status role="status" aria-live="polite"></p>
             <form id="accountForm">
+                <div class="AccountWelcome"><h2>Techtoby Account</h2><p>Sign in to sync your apps and use your internal Techtoby mailbox.</p></div>
+                <p class="AccountStatus" data-account-status role="status" aria-live="polite"></p>
                 <div class="AccountAuthTabs" role="tablist" aria-label="Account action">
                     <button type="button" class="AccountAuthTab active" id="accountLoginTab" role="tab" aria-selected="true" aria-controls="accountLoginCard">Log in</button>
                     <button type="button" class="AccountAuthTab" id="accountSignupTab" role="tab" aria-selected="false" aria-controls="accountSignupCard">Sign up</button>
@@ -346,9 +357,9 @@
                                     <input id="accountLoginPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
                                 </div>
                             </div>
-                            <button class="GTextBtn primary" type="submit" value="login">Log in &amp; restore data</button>
+                            <button class="GTextBtn primary" type="submit" value="login">Log in</button>
                         </section>
-                        <section class="AccountAuthCard" id="accountSignupCard" role="tabpanel" aria-labelledby="accountSignupTab" aria-hidden="true">
+                        <section class="AccountAuthCard" id="accountSignupCard" hidden role="tabpanel" aria-labelledby="accountSignupTab" aria-hidden="true">
                             <p class="SettingsCardDesc">Create an account and save this device’s current app data. Use a separate Techtoby password, never your Roblox password.</p>
                             <div class="AccountAuthCardFields">
                                 <div class="form-group"><label for="accountSignupUsername">Exact Roblox username</label>
@@ -358,18 +369,32 @@
                                     <input id="accountSignupPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required disabled>
                                 </div>
                             </div>
-                            <button class="GTextBtn primary" type="submit" value="register">Create account &amp; save this device</button>
+                            <button class="GTextBtn primary" type="submit" value="register">Create account</button>
                         </section>
                     </div>
                 </div>
             </form>`;
         const current = state();
         const identity = host.querySelector('#accountIdentity');
-        identity.textContent = current?.account ? `@${current.account.username}` : '';
-        if (current?.account?.pfp) {
-            const avatar = document.createElement('img');
-            avatar.src = current.account.pfp; avatar.alt = ''; avatar.width = 48; avatar.height = 48;
-            identity.prepend(avatar);
+        if (current?.account) {
+            const avatar = document.createElement(current.account.pfp ? 'img' : 'span');
+            if (current.account.pfp) {
+                avatar.src = current.account.pfp; avatar.alt = ''; avatar.width = 56; avatar.height = 56;
+            } else {
+                avatar.className = 'AccountAvatarFallback';
+                avatar.textContent = String(current.account.username || '?').slice(0,1).toUpperCase();
+                avatar.setAttribute('aria-hidden','true');
+            }
+            const details = document.createElement('div');
+            details.className = 'AccountIdentityDetails';
+            const username = document.createElement('strong');
+            username.textContent = '@' + current.account.username;
+            const email = document.createElement('span');
+            email.textContent = String(current.account.username).toLowerCase() + '@techtoby.corp';
+            const signed_in = document.createElement('small');
+            signed_in.textContent = 'Signed in on this device';
+            details.append(username,email,signed_in);
+            identity.append(avatar,details);
         }
         host.querySelector('#accountSignedInRow').hidden = !current?.token;
         host.querySelector('#accountForm').hidden = !!current?.token;
@@ -386,8 +411,12 @@
             catch (error) { notify(error.message); }
             finally { button.disabled = false; event.target.value = ''; }
         };
-        host.querySelector('#accountSave').onclick = handle(sync);
-        host.querySelector('#accountReload').onclick = handle(() => refresh());
+        host.querySelector('#accountReload').onclick = async event => {
+            const button = event.currentTarget;
+            button.disabled = true;
+            notify('Synchronizing your account…');
+            try { await refresh(); } catch {} finally { button.disabled = false; }
+        };
         host.querySelector('#accountRecovery').onclick = downloadRecovery;
         host.querySelector('#accountLogout').onclick = handle(logout);
         let searchTimer, searchVersion = 0;
@@ -401,6 +430,8 @@
             track.classList.toggle('signup', signup);
             loginTab.classList.toggle('active', !signup); signupTab.classList.toggle('active', signup);
             loginTab.setAttribute('aria-selected', String(!signup)); signupTab.setAttribute('aria-selected', String(signup));
+            host.querySelector('#accountLoginCard').hidden = signup;
+            host.querySelector('#accountSignupCard').hidden = !signup;
             host.querySelector('#accountLoginCard').setAttribute('aria-hidden', String(signup));
             host.querySelector('#accountSignupCard').setAttribute('aria-hidden', String(!signup));
             loginFields.forEach(field => field.disabled = signup);
@@ -455,7 +486,17 @@
         if (!/^(summary|list|message|send|update|recipients)(\?|$)/.test(action)) throw new Error('Unsupported mail action');
         const current = state();
         if (!current?.token) throw new Error('Log in to use Mail');
-        const result = await request('mail/' + action, options, current.token);
+        let result;
+        try {
+            result = await request('mail/' + action, options, current.token);
+        } catch (error) {
+            // Never clear the saved sign-in because of a mail or network failure.
+            // Revoked tokens still require real authentication; do not bypass the server.
+            if (error.status === 401 && state()?.token === current.token) {
+                throw Object.assign(new Error('The server could not verify your sign-in. Reconnect from Settings if this persists.'), {status:401});
+            }
+            throw error;
+        }
         if (state()?.token !== current.token) throw new Error('Account changed');
         return result;
     }
