@@ -29,8 +29,8 @@
         {
             "title": "Welcome to your home screen",
             "image": "data/guide/mobile.webp",
-            "alt": "Mobile app grid with bottom navigation",
-            "description": "Tap an app to open it. Apps marked Desktop only require a desktop device. Tap the question mark at the top to reopen this guide."
+            "alt": "Mobile home screen with six app icons and bottom navigation",
+            "description": "Tap an icon to open an app. Only mobile-compatible apps appear on your home screen. Tap the help button at the top to reopen this guide."
         },
         {
             "title": "Navigate your apps",

@@ -727,7 +727,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="data/desktop.css?v=1.94">
+    <link rel="stylesheet" href="data/desktop.css?v=1.95">
 </head>
 <body>
     <div class="gridOverlay"></div>
@@ -769,7 +769,7 @@
     </section>
     <div id="winAnnouncement" class="WinSrOnly" role="status" aria-live="polite"></div>
 
-    <button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help</span></button>
+    <header class="MobileHomeHeader"><div class="MobileHomeBrand"><img src="https://cdn.dummtoby.network/assets/100005.png" alt=""><span>Techtoby Corp</span></div><button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help_outline</span></button></header>
 
     <!-- Reusable Modal Layout -->
     <div id="appModal" class="Modal">
@@ -817,39 +817,25 @@
         // Load Apps dynamically from manifest.json
         async function loadApps() {
             try {
-                const response = await fetch('manifest.json');
+                const response = await fetch('manifest.json?v=1.95');
+                if (!response.ok) throw Error('Unable to load apps');
                 const data = await response.json();
                 const desktopElement = document.getElementById('desktop');
                 const selectionBox = document.getElementById('selection-box');
                 const is_mobile = window.matchMedia('(max-width: 768px)').matches ||
                     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
                 
-                data.apps.forEach(app => {
+                data.apps.filter(app => !is_mobile || app.mobile === true).forEach(app => {
                     const a = document.createElement('a');
                     a.href = app.path;
                     a.className = 'app-icon desktop-item';
                     a.draggable = !is_mobile;
                     a.dataset.appId = app.name;
 
-                    const mobile_enabled_apps = ['bbmural', 'bsecsign', 'settings', 'bbbusinessman', 'stockmarket', 'mail'];
-                    const is_mobile_enabled = mobile_enabled_apps.includes(app.name);
-
-                    if (is_mobile && !is_mobile_enabled) {
-                        a.classList.add('mobile-disabled');
-                        a.setAttribute('aria-disabled', 'true');
-                        a.title = 'This app is currently unavailable on mobile.';
-                    }
+                    a.setAttribute('aria-label', app.display_name || app.long_name || app.name);
+                    a.title = app.display_name || app.long_name || app.name;
                     a.dataset.spanCols = 1;
                     a.dataset.spanRows = 1;
-
-                    // Check for saved position
-                    const savedPos = JSON.parse(localStorage.getItem('itemPositions')) || {};
-                    const pos = savedPos[app.name];
-                    
-                    if (localStorage.getItem('placeAnywhere') === 'true' && pos) {
-                        a.style.gridColumn = `${pos.col} / span 1`;
-                        a.style.gridRow = `${pos.row} / span 1`;
-                    }
 
                     const iconImg = document.createElement('div');
                     iconImg.className = 'icon-img';
@@ -868,46 +854,10 @@
                         iconImg.textContent = app.name === 'bbcomputer' ? '💻' : '📦';
                     }
                     
-                    const appName = document.createElement('div');
-                    appName.className = 'app-name';
-                    appName.textContent = app.display_name || app.name;
-
-                    const mobile_app_status = document.createElement('div');
-                    mobile_app_status.className = 'mobile-app-status';
-                    mobile_app_status.textContent = is_mobile_enabled ? '' : 'Desktop only';
-                    
                     a.appendChild(iconImg);
-                    a.appendChild(appName);
-                    a.appendChild(mobile_app_status);
-                    
-                    a.addEventListener('mouseenter', () => {
-                        if (document.body.classList.contains('customizing')) return;
-                        const tooltip = document.getElementById('appTooltip');
-                        tooltip.querySelector('.app-tooltip-title').textContent = app.long_name || app.name;
-                        tooltip.querySelector('.app-tooltip-desc').textContent = app.description || '';
-                        
-                        const rect = a.getBoundingClientRect();
-                        tooltip.style.left = `${rect.left + rect.width / 2}px`;
-                        tooltip.style.top = `${rect.bottom + 10}px`;
-                        
-                        tooltip.classList.add('show');
-                    });
-                    
-                    a.addEventListener('mouseleave', () => {
-                        document.getElementById('appTooltip').classList.remove('show');
-                    });
-                    
+
                     a.addEventListener('click', (e) => {
                         document.getElementById('appTooltip').classList.remove('show');
-
-                        if (is_mobile && !is_mobile_enabled) {
-                            e.preventDefault();
-                            openModal(
-                                'Desktop only',
-                                '<p style="line-height:1.6;">This app is not available on mobile yet. Please open Techtoby Corp on a desktop device to use it.</p>'
-                            );
-                            return;
-                        }
 
                         // If customizing, prevent link navigation
                         if (document.body.classList.contains('customizing')) {
@@ -945,27 +895,7 @@
         async function initDesktop() {
             await loadApps();
             
-            // Reapply saved non-placeAnywhere logical order if exists
-            const savedOrder = JSON.parse(localStorage.getItem('desktopItemOrder'));
-            if (savedOrder && localStorage.getItem('placeAnywhere') !== 'true') {
-                const desktopElement = document.getElementById('desktop');
-                const selectionBox = document.getElementById('selection-box');
-                const lookup = {};
-                
-                document.querySelectorAll('.desktop-item').forEach(item => {
-                    const id = item.dataset.appId;
-                    lookup[id] = item;
-                });
-                
-                savedOrder.forEach(id => {
-                    if (lookup[id]) {
-                        desktopElement.insertBefore(lookup[id], selectionBox);
-                    }
-                });
-                
-                // Any items left over (e.g. newly added) will stay where they were originally inserted
-                // but usually shouldn't be an issue if they append
-            }
+
         }
 
         if (document.documentElement.classList.contains("mobile-home")) initDesktop();
@@ -1392,10 +1322,12 @@
         const GUIDE_DEVICE = document.documentElement.classList.contains('mobile-home') ? 'mobile' : 'desktop';
         const GUIDE_DISMISSED_KEY = 'ttcGuideDismissedV2_' + GUIDE_DEVICE;
 
+        let guide_requested = false;
+        window.openGettingStarted = () => { guide_requested = true; };
         (async function initGuide() {
             const auto_show = localStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true' && sessionStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true';
             try {
-                const res = await fetch('data/guide.json?v=1.94');
+                const res = await fetch('data/guide.json?v=1.95');
                 if (!res.ok) return;
                 const guide = await res.json();
                 const steps = guide[GUIDE_DEVICE] || guide.steps;
@@ -1492,6 +1424,7 @@
                 window.openGettingStarted = () => { currentStep = 0; renderStep(); overlay.classList.add('show'); };
                 renderStep();
                 if (location.hash === '#getting-started') { window.openGettingStarted(); history.replaceState(null,'',location.pathname+location.search); }
+                else if (guide_requested) window.openGettingStarted();
                 else if (auto_show) setTimeout(() => overlay.classList.add('show'), 400);
             } catch (e) {
                 // guide.json not found or empty — silently skip
@@ -1500,7 +1433,7 @@
 
     </script>
     <script src="data/windows.js?v=1.94"></script>
-    <script src="data/desktop.js?v=1.93"></script>
+    <script src="data/desktop.js?v=1.95"></script>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
         <button type="button" data-mobile-nav="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" data-mobile-nav="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H5v-8.5"/><path d="M9.5 20v-5h5v5"/></svg></button>

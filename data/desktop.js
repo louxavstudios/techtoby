@@ -24,7 +24,7 @@
     const mobile = document.documentElement.classList.contains('mobile-home');
     function guide() { closeStart(); window.openGettingStarted?.(); }
     if (mobile) {
-        document.getElementById('mobileGuideButton').addEventListener('click',guide);
+        document.getElementById('mobileGuideButton').addEventListener('click',()=>window.openGettingStarted?.());
         return;
     }
     function icon(app) {
