@@ -4,10 +4,12 @@
     const KEY = '__ttcAccount';
     const nativeSet = Storage.prototype.setItem;
     const nativeRemove = Storage.prototype.removeItem;
-    let timer, running = null, paused = false;
+    let timer, running = null, signing_out = false, pending_reload = false;
     let status = 'Guest — data is saved on this device';
     const state = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
-    const persist = value => nativeSet.call(localStorage, KEY, JSON.stringify(value));
+    const persist = value => nativeSet.call(localStorage, KEY, JSON.stringify({
+        token:value.token, account:value.account, base:value.base || {}, revision:value.revision
+    }));
     function migrateLegacyProfiles() {
         const legacyKeys = Object.keys(localStorage).filter(key => key === 'ttcProfiles' || key === 'ttcActiveProfile' || key.startsWith('ttcData_'));
         if (!legacyKeys.length) return;
@@ -40,8 +42,9 @@
         return [...keys].every(key => a[key] === b[key]);
     };
     function apply(data) {
-        for (const key of Object.keys(snapshot())) nativeRemove.call(localStorage, key);
-        for (const [key, value] of Object.entries(data)) if (!key.startsWith('__ttcAccount') && typeof value === 'string') nativeSet.call(localStorage, key, value);
+        const before = snapshot();
+        for (const key of Object.keys(before)) if (!Object.hasOwn(data,key)) nativeRemove.call(localStorage,key);
+        for (const [key, value] of Object.entries(data)) if (!key.startsWith('__ttcAccount') && typeof value === 'string' && before[key] !== value) nativeSet.call(localStorage,key,value);
         migrateLegacyProfiles();
     }
     function notify(message) {
@@ -58,41 +61,106 @@
         return result;
     }
     const locked = work => navigator.locks ? navigator.locks.request('techtoby-account-storage', work) : work();
-    function schedule() {
-        if (!state()?.token || paused) return;
-        notify('Saving to your account…');
-        clearTimeout(timer);
-        timer = setTimeout(() => sync().catch(() => {}), 1200);
+    const validData = data => data && typeof data==='object' && !Array.isArray(data) && Object.entries(data).every(([k,v])=>!k.startsWith('__ttcAccount')&&typeof v==='string');
+    function recoveryKey(id){return '__ttcAccountRecovery_'+String(id);}
+    function recoveryRecords(id){
+        try{const records=JSON.parse(localStorage.getItem(recoveryKey(id))||'[]');return Array.isArray(records)?records:[];}catch{return [];}
     }
-    async function sync() {
-        if (paused) throw new Error('Cloud saving is paused. Log in again or reload cloud data in Settings.');
-        if (running) { await running; return sync(); }
-        try {
-            running = locked(async () => {
-                const current = state();
-                if (!current?.token) return;
-                const data = snapshot();
-                if (same(data, current.base || {})) { notify('Saved to your account'); return; }
-                const result = await request('data', { method: 'PUT', body: JSON.stringify({ data, revision: current.revision }) }, current.token);
-                if (state()?.token !== current.token) return;
-                persist({ ...state(), base: data, revision: result.revision });
-                notify('Saved to your account');
-                if (!same(snapshot(), data)) schedule();
-            });
-            await running;
-        } catch (error) {
-            if (error.status === 409 || error.status === 401) paused = true;
-            notify(error.status === 409 ? 'Cloud data changed elsewhere. Open Settings to reload it; local changes are retained.' : error.status === 401 ? 'Login expired. Open Settings to log in again; local changes are retained.' : 'Not saved to cloud: ' + error.message + '. Local changes are retained.');
+    function preserveRecovery(id,record){
+        const records=recoveryRecords(id);
+        if(record.kind==='conflict' && records.some(r=>r.kind==='conflict'&&same(r.values,record.values)))return;
+        // Do not overwrite a conflicting cloud copy or clear unsaved data unless the backup succeeds.
+        nativeSet.call(localStorage,recoveryKey(id),JSON.stringify([...records,{...record,created:Date.now()}]));
+    }
+    function mergeData(base,local,remote){
+        const merged=Object.create(null), conflicts=Object.create(null);
+        for(const key of new Set([...Object.keys(base),...Object.keys(local),...Object.keys(remote)])){
+            const b=base[key],l=local[key],r=remote[key];
+            const local_changed=l!==b,remote_changed=r!==b;
+            const value=local_changed?l:r;
+            if(value!==undefined)merged[key]=value;
+            if(local_changed&&remote_changed&&l!==r&&r!==undefined)conflicts[key]=r;
+        }
+        return {merged,conflicts};
+    }
+    function editingNow(){
+        if (/\/mail\/(?:index\.html)?$/.test(location.pathname))return false;
+        return !!(document.activeElement?.matches?.('input:not([type=button]):not([type=submit]),textarea,select,[contenteditable="true"]') ||
+            document.querySelector('.ModalOverlay.active,.ModalOverlay.open,.Modal.open,[role="dialog"][aria-modal="true"]:not([hidden])'));
+    }
+    function reloadWhenIdle(){
+        if(!pending_reload||signing_out||editingNow()||document.hidden)return;
+        pending_reload=false;
+        if(!/\/mail\/(?:index\.html)?$/.test(location.pathname))location.reload();
+    }
+    function schedule(){
+        if(!state()?.token||signing_out)return;
+        clearTimeout(timer);
+        timer=setTimeout(()=>sync().catch(()=>{}),1200);
+    }
+    async function reconcile(current,discard=false){
+        for(let attempt=0;attempt<5;attempt++){
+            const remote=await request('me',{},current.token);
+            if(state()?.token!==current.token)return;
+            if(!validData(remote.data)||typeof remote.revision!=='string')throw new Error('Invalid cloud data response');
+            const latest=state();
+            const local=snapshot();
+            // For explicit cloud reload only, discard the old cache. Edits made during a request are retained below.
+            const {merged,conflicts}=discard?{merged:remote.data,conflicts:{}}:mergeData(latest.base||{},local,remote.data);
+            if(!discard&&Object.keys(conflicts).length)preserveRecovery(current.account.id,{kind:'conflict',values:conflicts});
+            let revision=remote.revision;
+            if(!same(merged,remote.data)){
+                try{
+                    const saved=await request('data',{method:'PUT',body:JSON.stringify({data:merged,revision})},current.token);
+                    revision=saved.revision;
+                    if(typeof revision!=='string')throw new Error('Invalid save response');
+                }catch(error){if(error.status===409)continue;throw error;}
+            }
+            if(state()?.token!==current.token)return;
+            const after=snapshot();
+            // Do not lose edits made while the save was in flight.
+            const next=mergeData(local,after,merged).merged;
+            const changed=!same(after,next);
+            if(changed)apply(next);
+            persist({...state(),account:remote.account||state().account,base:merged,revision});
+            if(changed)pending_reload=true;
+            if(!same(snapshot(),merged))schedule();
+            notify(Object.keys(conflicts).length?'Saved to your account · conflicting cloud values backed up':'Saved to your account');
+            return;
+        }
+        throw Object.assign(new Error('Cloud data is busy. Will retry automatically.'),{status:409});
+    }
+    async function sync(discard=false){
+        if(signing_out)return;
+        if(running){
+            if(!discard)return running;
+            try{await running;}catch{}
+        }
+        const work=locked(async()=>{
+            const current=state();
+            if(!current?.token||signing_out)return;
+            await reconcile(current,discard);
+        });
+        running=work;
+        try{await work;}
+        catch(error){
+            notify(error.status===401?'Session is no longer valid. Local changes are retained; sign in again or log out.':'Cloud sync will retry automatically. Local changes retained: '+error.message);
             throw error;
-        } finally { running = null; }
+        }finally{
+            if(running===work)running=null;
+            reloadWhenIdle();
+        }
     }
     Storage.prototype.setItem = function (key, value) {
-        nativeSet.call(this, key, value);
-        if (this === localStorage && !String(key).startsWith('__ttcAccount')) schedule();
+        const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount');
+        const previous=tracked?this.getItem(key):null;
+        nativeSet.call(this,key,value);
+        if(tracked&&previous!==this.getItem(key))schedule();
     };
     Storage.prototype.removeItem = function (key) {
-        nativeRemove.call(this, key);
-        if (this === localStorage && !String(key).startsWith('__ttcAccount')) schedule();
+        const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount')&&this.getItem(key)!==null;
+        nativeRemove.call(this,key);
+        if(tracked)schedule();
     };
     const nativeClear = Storage.prototype.clear;
     Storage.prototype.clear = function () {
@@ -100,39 +168,64 @@
         apply({});
         schedule();
     };
-    async function refresh(discard = false) {
-        await locked(async () => {
-            const current = state();
-            if (!current?.token) return;
-            if (!discard && !same(snapshot(), current.base || {})) { schedule(); return; }
-            const result = await request('me', {}, current.token);
-            if (state()?.token !== current.token) return;
-            // Do not overwrite changes made while the network request was in flight.
-            if (!discard && !same(snapshot(), current.base || {})) { schedule(); return; }
-            const changed = !same(snapshot(), result.data);
-            apply(result.data);
-            persist({ ...current, ...result, base: result.data });
-            paused = false;
-            notify('Saved to your account');
-            if (changed) location.reload();
-        });
-    }
-    async function authenticate(action, username, password) {
-        const data = snapshot();
-        const result = await request(action, { method: 'POST', body: JSON.stringify({ username, password, ...(action === 'register' ? { data } : {}) }) }, null);
-        apply(result.data);
-        persist({ token: result.token, account: result.account, base: result.data, revision: result.revision });
-        paused = false;
-        if (!same(snapshot(), result.data)) await sync();
+    async function refresh(discard=false){return sync(discard);}
+    async function authenticate(action,username,password){
+        const data=snapshot();
+        const result=await request(action,{method:'POST',body:JSON.stringify({username,password,...(action==='register'?{data}:{})})},null);
+        if(!validData(result.data)||!result.token||!result.account||typeof result.revision!=='string')throw new Error('Invalid account response');
+        // Recover any unsaved edits kept by an offline or failed logout for this account only.
+        const records=recoveryRecords(result.account.id);
+        let restored=result.data;
+        for(const record of records.filter(r=>r.kind==='pending'&&validData(r.local)&&validData(r.base))){
+            const recovery=mergeData(record.base,record.local,restored);
+            if(Object.keys(recovery.conflicts).length)preserveRecovery(result.account.id,{kind:'conflict',values:recovery.conflicts});
+            restored=recovery.merged;
+        }
+        apply(restored);
+        persist({token:result.token,account:result.account,base:result.data,revision:result.revision});
+        try{
+            if(!same(snapshot(),result.data))await sync();
+            // Only clear pending recovery records after the restored values have been saved.
+            nativeSet.call(localStorage,recoveryKey(result.account.id),JSON.stringify(recoveryRecords(result.account.id).filter(r=>r.kind!=='pending')));
+        }catch(error){notify('Signed in. Recovered local edits will sync automatically: '+error.message);}
         location.reload();
     }
-    async function logout() {
-        if (paused) throw new Error('Reload cloud data or log in again before logging out, so pending changes are not lost.');
-        await sync();
-        await request('logout', { method: 'POST', body: '{}' });
-        nativeRemove.call(localStorage, KEY);
-        apply({});
-        location.reload();
+    async function logout(){
+        if(signing_out)return;
+        signing_out=true;clearTimeout(timer);
+        try{
+            if(running)try{await running;}catch{}
+            await locked(async()=>{
+                const current=state();if(!current?.token)return;
+                let save_error=null, revoke_error=null;
+                try{await reconcile(current);}catch(error){save_error=error;}
+                if(state()?.token!==current.token)return;
+                const latest=state(),local=snapshot(),dirty=!same(local,latest.base||{});
+                if(save_error||dirty){
+                    if(!confirm('Some data could not be saved to the cloud. Keep an account-specific recovery copy on this device and log out?'))return;
+                    preserveRecovery(current.account.id,{kind:'pending',base:latest.base||{},local});
+                }
+                try{await request('logout',{method:'POST',body:'{}'},current.token);}catch(error){if(error.status!==401)revoke_error=error;}
+                if(revoke_error&&!confirm('The server could not revoke this session. Log out on this device anyway?'))return;
+                if(state()?.token!==current.token)return;
+                // Capture any new edits during revocation as well.
+                const final_data=snapshot();
+                if(!same(final_data,local)&&!same(final_data,state()?.base||{}))preserveRecovery(current.account.id,{kind:'pending',base:state()?.base||{},local:final_data});
+                nativeRemove.call(localStorage,KEY);
+                apply({});
+                pending_reload=false;
+                location.reload();
+            });
+        }finally{signing_out=false;if(state()?.token)schedule();}
+    }
+    function downloadRecovery(){
+        const current=state();
+        if(!current?.account?.id)return;
+        const records=recoveryRecords(current.account.id);
+        if(!records.length){notify('No account recovery backups on this device.');return;}
+        const url=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));
+        const link=document.createElement('a');link.href=url;link.download='techtoby-recovery-'+current.account.id+'.json';link.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
     }
     async function uploadPicture(file) {
         if (!file) return;
@@ -228,7 +321,8 @@
                     <button type="button" class="GTextBtn" id="accountUploadPicture">Upload picture</button>
                     <input type="file" id="accountPictureFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
                     <button type="button" class="GTextBtn" id="accountSave">Save now</button>
-                    <button type="button" class="GTextBtn" id="accountReload">Reload data</button>
+                    <button type="button" class="GTextBtn" id="accountReload">Sync now</button>
+                    <button type="button" class="GTextBtn" id="accountRecovery">Recovery backup</button>
                     <button type="button" class="GTextBtn" id="accountLogout">Log out</button>
                 </div>
             </div>
@@ -293,9 +387,8 @@
             finally { button.disabled = false; event.target.value = ''; }
         };
         host.querySelector('#accountSave').onclick = handle(sync);
-        host.querySelector('#accountReload').onclick = handle(async () => {
-            if (confirm('Replace this device’s cached data with the cloud copy? Export any unsaved local changes first.')) await refresh(true);
-        });
+        host.querySelector('#accountReload').onclick = handle(() => refresh());
+        host.querySelector('#accountRecovery').onclick = downloadRecovery;
         host.querySelector('#accountLogout').onclick = handle(logout);
         let searchTimer, searchVersion = 0;
         const loginTab = host.querySelector('#accountLoginTab');
@@ -376,16 +469,29 @@
     document.addEventListener('DOMContentLoaded', mount);
     window.addEventListener('online', () => sync().catch(() => {}));
     window.addEventListener('storage', event => {
-        if (event.key === KEY && JSON.parse(event.oldValue || 'null')?.token !== state()?.token) location.reload();
+        if (event.key === KEY) {
+            let old_token;try{old_token=JSON.parse(event.oldValue||'null')?.token;}catch{}
+            if(old_token!==state()?.token)location.reload();
+        }else if(event.key&&!event.key.startsWith('__ttcAccount')){pending_reload=true;schedule();}
     });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sync().catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {reloadWhenIdle();sync().catch(()=>{});}
+        else if(state()?.token&&!same(snapshot(),state()?.base||{}))sync().catch(()=>{});
+    });
+    document.addEventListener('focusout',()=>setTimeout(reloadWhenIdle,100));
     window.addEventListener('pagehide', () => {
         const current = state();
         if (current?.token && !same(snapshot(), current.base || {})) sync().catch(() => {});
     });
     setInterval(() => {
-        if (!state()?.token || paused) return;
-        sync().then(() => refresh()).catch(() => {});
-    }, 30000);
-    if (state()?.token) refresh().catch(error => { if (error.status === 401) paused = true; notify(error.message); });
+        if (!state()?.token || signing_out) return;
+        reloadWhenIdle();
+        sync().catch(() => {});
+    }, 15000);
+    if (state()?.token) {
+        notify('Synchronizing your account…');
+        // Start after page scripts have initialized; the cache is immediately available.
+        if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>sync().catch(()=>{}),{once:true});
+        else sync().catch(()=>{});
+    }
 })();
