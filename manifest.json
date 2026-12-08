@@ -53,7 +53,7 @@
             "description": "Manage your Bloxburg businesses with permission trees and salary generation!",
             "author": "dummtoby",
             "path": "bbbusinessman/",
-            "icon": "https://cdn.dummtoby.network/assets/100004.png",
+            "icon": "https://cdn.dummtoby.network/dump/business%20manager.png",
             "mobile": true
         },
         {
@@ -105,7 +105,7 @@
             "description": "Manage profiles, import/export data, and configure site settings.",
             "author": "dummtoby",
             "path": "settings/",
-            "icon": "https://cdn.dummtoby.network/assets/100008.png",
+            "icon": "https://cdn.dummtoby.network/dump/settings.jpg",
             "mobile": true
         }
     ]
