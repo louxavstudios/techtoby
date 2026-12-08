@@ -19,7 +19,7 @@
         {
             "name": "bbcomputer",
             "long_name": "Bloxburg Computer Decal Designer",
-            "version": "1.0",
+            "version": "1.1",
             "description": "Design nice computer desktop decals for your Bloxburg builds!",
             "author": "dummtoby",
             "path": "bbcomputer/",
@@ -112,7 +112,7 @@
             "name": "admin",
             "display_name": "Admin",
             "long_name": "Admin",
-            "version": "1.0.2",
+            "version": "1.0.3",
             "description": "Manage Techtoby users, R2 objects and database records.",
             "author": "dummtoby",
             "path": "admin/",

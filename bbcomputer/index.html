@@ -642,7 +642,9 @@
             }
         }
     </style>
-</head>
+<style>
+.Sidebar{flex-shrink:0;width:340px;margin:12px;height:calc(100vh - 24px);padding:16px;gap:12px;background:rgba(248,250,252,.94);border-radius:12px}.Sidebar h2{font-size:18px}.BeginnerStart{background:#e7eef8;border:1px solid #cbd8ea;border-radius:10px;padding:12px}.BeginnerStart strong{font-size:14px}.Sidebar .BeginnerHint{font-size:12px;line-height:1.45;margin:2px 0;color:#5b6574}.StarterGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin:8px 0}.StarterGrid button{min-width:0;display:flex;flex-direction:column;gap:3px;padding:8px 4px;font-size:12px;align-items:center}.PickerBtn{justify-content:center;display:flex;align-items:center;gap:7px;min-height:36px;background:#e3ecf8!important;border-color:#bacce3!important;color:#254677!important}.DesignSection{border:1px solid #d8dde5;border-radius:9px;background:#fff;padding:10px;flex-shrink:0}.DesignSection summary{font-size:13px;font-weight:600;cursor:pointer;padding:3px 0;color:#273b55}.DesignSection[open] summary{margin-bottom:10px}.DesignSection>div{margin:8px 0}.DesignPreviewHint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);text-align:center;color:#39485c;font-size:12px;pointer-events:none}.DesignPreviewHint strong,.DesignPreviewHint span{display:block}.PreviewArea{min-width:0}.TopButtons{top:12px;right:12px;left:12px;flex-wrap:wrap;justify-content:flex-end;gap:6px}.TopButtons button{white-space:nowrap}.TopButtons #exportBtn{background:#365a91;color:#fff;border-color:#365a91}.TopButtons button:disabled{opacity:.45;cursor:default}.PickerControls{display:flex;gap:8px;margin-bottom:12px}.PickerControls input,.PickerControls select{min-width:0;padding:9px;border:1px solid #cbd1db;border-radius:7px;background:#fff}.PickerControls input{flex:1}.AssetPickerGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin:8px 0 15px}.AssetPickerCard{display:flex;flex-direction:column;align-items:center;gap:6px;border:1px solid #d6dce6;background:#fff;border-radius:8px;padding:9px;cursor:pointer;color:#273b55;font:inherit;font-size:12px;text-align:center}.AssetPickerCard:hover{background:#e6eef9}.AssetPickerCard img{width:46px;height:46px;object-fit:contain}.AssetPickerCard.Wallpaper img{width:100%;height:70px;object-fit:cover;border-radius:4px}.AssetPickerCard span{overflow-wrap:anywhere}.ModalContent{background:#f7f8fa}.ListItem .material-symbols-outlined{cursor:pointer}.Sidebar .InputRow button{min-height:34px}html.ttc-embedded .MobileBlock{display:none!important}html.ttc-embedded body>.MainLayout{display:flex!important;flex-direction:row}html.ttc-embedded body>.Modal.show{display:flex!important}html.ttc-embedded .Sidebar{width:clamp(210px,36vw,340px);height:calc(100vh - 24px);flex-direction:column;flex-wrap:nowrap;overflow-y:auto;overflow-x:hidden}html.ttc-embedded .Sidebar h2{font-size:18px}
+</style></head>
 
 <body>
     <div class="MobileBlock" style="display:none;position:fixed;inset:0;z-index:999999;flex-direction:column;align-items:center;justify-content:center;padding:2rem;text-align:center;font-family:'Roboto',sans-serif;">
@@ -656,16 +658,21 @@
     <div class="MainLayout">
         <div class="Sidebar">
             <div>
-                <h2>Workspace Layout</h2>
+                <h2>Computer Decal Designer</h2>
                 <div style="display:flex; justify-content:space-between; align-items:center;">
-                    <p>Configure your custom desktop setup</p>
+                    <p>Choose a layout, customize it, then download your decal.</p>
                     <button class="GTextBtn" id="openAssetsBtn"
                         style="padding: 4px 8px; font-size: 12px; display:flex; align-items:center; gap: 4px;"><span
                             class="material-symbols-outlined" style="font-size: 14px;">perm_media</span> Assets</button>
                 </div>
             </div>
 
-            <div class="SectionHeader">Display Settings</div>
+            <div class="BeginnerStart">
+    <strong>Quick start</strong><p>Pick a ready-made desktop, or build your own below.</p>
+    <div class="StarterGrid"><button class="GTextBtn" type="button" data-starter="work"><span class="material-symbols-outlined">work</span> Office</button><button class="GTextBtn" type="button" data-starter="gaming"><span class="material-symbols-outlined">sports_esports</span> Gaming</button><button class="GTextBtn" type="button" data-starter="blank"><span class="material-symbols-outlined">desktop_windows</span> Minimal</button></div>
+    <p class="BeginnerHint" id="designStatus" role="status">Start with a template or choose a wallpaper.</p>
+</div>
+<div class="SectionHeader">1. Screen &amp; wallpaper</div>
 
             <div class="form-group">
                 <label>Screen Resolution</label>
@@ -687,7 +694,7 @@
             </div>
 
             <div class="form-group">
-                <label>Wallpaper</label>
+                <label for="bgInput">Wallpaper</label><button class="GTextBtn PickerBtn" type="button" data-picker="wallpaper"><span class="material-symbols-outlined">image</span> Choose wallpaper</button><p class="BeginnerHint">Or use your own image below.</p>
                 <div class="InputRow">
                     <input type="text" id="bgInput" placeholder="URL, upload, or paste...">
                     <input type="file" id="bgFileInput" accept="image/*" style="display:none;">
@@ -698,7 +705,7 @@
                 </div>
             </div>
 
-            <div class="SectionHeader">Taskbar Settings</div>
+            <div class="SectionHeader">2. Taskbar</div>
 
             <div class="form-group">
                 <label>Transparency</label>
@@ -714,7 +721,7 @@
             </div>
 
             <div class="form-group" style="margin-top: 5px;">
-                <label>Add Taskbar Icon</label>
+                <label>Add taskbar app</label><button class="GTextBtn PickerBtn" type="button" data-picker="taskbar"><span class="material-symbols-outlined">add_circle</span> Choose an app</button>
                 <div class="InputRow">
                     <input type="text" id="tbIconUrl" placeholder="URL, upload, or paste...">
                     <input type="file" id="tbFileInput" accept="image/*" style="display:none;">
@@ -728,10 +735,10 @@
             </div>
             <div id="tbIconsList" style="display:flex; gap: 8px; flex-wrap: wrap;"></div>
 
-            <div class="SectionHeader">Desktop Icons</div>
+            <div class="SectionHeader">3. Desktop apps</div>
 
             <div class="form-group">
-                <label>Add App Shortcut</label>
+                <label>Add desktop app</label><button class="GTextBtn PickerBtn" type="button" data-picker="desktop"><span class="material-symbols-outlined">add_circle</span> Choose an app</button>
                 <input type="text" id="dsIconLabel" placeholder="App Name (e.g. Excel)">
                 <div class="InputRow" style="margin-top: 4px;">
                     <input type="text" id="dsIconUrl" placeholder="URL, upload, or paste...">
@@ -746,10 +753,10 @@
             </div>
             <div id="dsIconsList" style="display:flex; flex-direction:column; gap: 6px;"></div>
 
-            <div class="SectionHeader">Windows</div>
+            <div class="SectionHeader">4. Open windows (optional)</div>
 
             <div class="form-group">
-                <label>Add Window Screenshot</label>
+                <label>Add a screenshot</label><p class="BeginnerHint">Upload a screenshot, then drag it into place. Drag the corners to resize.</p>
                 <div class="InputRow">
                     <input type="text" id="winInputUrl" placeholder="URL, upload, or paste...">
                     <input type="file" id="winFileInput" accept="image/*" style="display:none;">
@@ -767,16 +774,18 @@
 
         <div class="PreviewArea">
             <div class="TopButtons">
+                <button class="GTextBtn" type="button" id="undoDesign" title="Undo last change"><span class="material-symbols-outlined">undo</span> Undo</button>
+                <button class="GTextBtn" type="button" id="redoDesign" title="Redo last change"><span class="material-symbols-outlined">redo</span> Redo</button>
                 <button class="GTextBtn" id="presetsBtn"><span class="material-symbols-outlined">bookmarks</span>
                     Presets</button>
                 <button class="GTextBtn" id="exportBtn"><span class="material-symbols-outlined">photo_camera</span>
-                    Capture Desktop</button>
+                    Download PNG</button>
                 <button class="LegacyHomeButton GTextBtn"  onclick="window.location.href='../'" title="Back to Desktop">
                     <span class="material-symbols-outlined">home</span>
                     Home</button>
             </div>
 
-            <div class="DesktopCanvas" id="desktopCanvas">
+            <div class="DesignPreviewHint"><strong>Live preview</strong><span>Drag desktop icons and windows to arrange them.</span></div><div class="DesktopCanvas" id="desktopCanvas">
                 <div id="selectionBox" class="SelectionBox"></div>
                 <!-- Desktop Icons Grid -->
                 <div class="DesktopIconGrid" id="desktopGrid">
@@ -847,13 +856,13 @@
     <div id="assetsModal" class="Modal">
         <div class="ModalContent" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
             <div class="ModalHeader">
-                <h3>Asset Gallery</h3>
+                <h3 id="assetPickerTitle">Choose an asset</h3>
                 <button class="CloseModalBtn" id="closeAssetsBtn"><span
                         class="material-symbols-outlined">close</span></button>
             </div>
-            <div class="ModalBody" id="assetsModalBody">
+            <div class="ModalBody"><div class="PickerControls"><input id="assetSearch" type="search" placeholder="Search wallpapers or apps" aria-label="Search assets"><select id="assetDestination" aria-label="Add asset to"><option value="all">All assets</option><option value="wallpaper">Wallpaper</option><option value="desktop">Desktop</option><option value="taskbar">Taskbar</option></select></div><div id="assetsModalBody">
                 <!-- Dynamically populated via JS -->
-            </div>
+            </div></div>
         </div>
     </div>
 
@@ -931,12 +940,12 @@
             const previewArea = document.querySelector('.PreviewArea');
             const targetW = desktopCanvas.offsetWidth;
             const targetH = desktopCanvas.offsetHeight;
-            const padding = 80;
+            const padding = 32;
 
             const availW = previewArea.offsetWidth - padding;
-            const availH = previewArea.offsetHeight - padding;
+            const availH = previewArea.offsetHeight - 144;
 
-            const scale = Math.min(availW / targetW, availH / targetH, 1.5);
+            const scale = Math.max(.05,Math.min(availW / targetW, availH / targetH, 1.5));
             desktopCanvas.style.transform = `scale(${scale})`;
         }
         window.addEventListener('resize', updateDesktopScale);
@@ -964,11 +973,11 @@
         applyCustomResBtn.addEventListener('click', () => {
             const w = parseInt(customResW.value);
             const h = parseInt(customResH.value);
-            if (w > 0 && h > 0) {
+            if (w >= 320 && h >= 240 && w <= 4096 && h <= 4096) {
                 desktopCanvas.style.width = w + 'px';
                 desktopCanvas.style.height = h + 'px';
                 setTimeout(updateDesktopScale, 50);
-            }
+            } else { alert('Choose a resolution between 320 × 240 and 4096 × 4096.'); }
         });
 
         // Initialize display
@@ -1058,11 +1067,12 @@
         });
 
         // Add taskbar icon function
+        function escapeMarkup(value){return String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));}
         function createTbIcon(url) {
             const iconDiv = document.createElement('div');
             iconDiv.className = 'TaskbarIcon';
             iconDiv.draggable = true;
-            iconDiv.innerHTML = `<img src="${url}" crossorigin="anonymous"/>`;
+            iconDiv.innerHTML = `<img src="${escapeMarkup(url)}" crossorigin="anonymous"/>`;
 
             iconDiv.addEventListener('click', () => {
                 iconDiv.classList.toggle('active');
@@ -1073,7 +1083,7 @@
             const sideItem = document.createElement('div');
             sideItem.className = 'ListItem';
             sideItem.style.cssText = 'padding: 4px; border-radius: 4px; ';
-            sideItem.innerHTML = `<img src="${url}" crossorigin="anonymous" style="width:24px; height:24px;">`;
+            sideItem.innerHTML = `<img src="${escapeMarkup(url)}" crossorigin="anonymous" style="width:24px; height:24px;">`;
             sideItem.title = "Click to remove";
             sideItem.style.cursor = "pointer";
 
@@ -1168,8 +1178,8 @@
             appDiv.style.top = top + 'px';
 
             appDiv.innerHTML = `
-                <img src="${url}" crossorigin="anonymous" />
-                <span>${label}</span>
+                <img src="${escapeMarkup(url)}" crossorigin="anonymous" />
+                <span>${escapeMarkup(label)}</span>
             `;
             desktopGrid.appendChild(appDiv);
             makeIconDraggable(appDiv);
@@ -1178,8 +1188,8 @@
             sideItem.className = 'ListItem';
             sideItem.innerHTML = `
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <img src="${url}" crossorigin="anonymous" style="width:20px;height:20px">
-                    <span>${label}</span>
+                    <img src="${escapeMarkup(url)}" crossorigin="anonymous" style="width:20px;height:20px">
+                    <span>${escapeMarkup(label)}</span>
                 </div>
                 <span class="material-symbols-outlined">close</span>
             `;
@@ -1191,7 +1201,8 @@
         }
 
         addDsIconBtn.addEventListener('click', () => {
-            if (!dsIconUrl.value || !dsIconLabel.value) return;
+            if (!dsIconUrl.value) {designNotice('Choose an app or enter an image first.');return;}
+            if(!dsIconLabel.value.trim())dsIconLabel.value='App';
             createDsIcon(dsIconLabel.value, dsIconUrl.value);
             dsIconUrl.value = '';
             dsIconLabel.value = '';
@@ -1241,7 +1252,7 @@
             sideItem.className = 'ListItem';
             sideItem.innerHTML = `
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <img src="${url}" crossorigin="anonymous" style="width:20px;height:20px; object-fit:cover; border-radius:2px;">
+                    <img src="${escapeMarkup(url)}" crossorigin="anonymous" style="width:20px;height:20px; object-fit:cover; border-radius:2px;">
                     <span>Window</span>
                 </div>
                 <span class="material-symbols-outlined">close</span>
@@ -1532,50 +1543,35 @@
             ]
         };
 
-        function renderAssets() {
-            const body = document.getElementById('assetsModalBody');
-            body.innerHTML = '';
-
-            for (const [category, items] of Object.entries(presetAssets)) {
-                const header = document.createElement('div');
-                header.className = 'SectionHeader';
-                header.innerText = category;
-                body.appendChild(header);
-
-                const grid = document.createElement('div');
-                if (category === "Wallpapers") {
-                    grid.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-bottom: 20px;';
-                    items.forEach(item => {
-                        const img = document.createElement('img');
-                        img.src = item.url;
-                        img.alt = item.name;
-                        img.style.cssText = 'width:100%; height:80px; object-fit:cover; border-radius:6px; cursor:pointer;';
-                        img.onclick = () => {
-                            const bgInp = document.getElementById('bgInput');
-                            bgInp.value = item.url;
-                            bgInp.dispatchEvent(new Event('input'));
-                            document.getElementById('assetsModal').classList.remove('show');
-                        };
-                        grid.appendChild(img);
-                    });
-                } else {
-                    grid.style.cssText = 'display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 15px; text-align: center; margin-bottom: 20px;';
-                    items.forEach(item => {
-                        const div = document.createElement('div');
-                        div.style.cursor = 'pointer';
-                        div.onclick = () => {
-                            navigator.clipboard.writeText(item.url).then(() => alert(`Copied ${item.name} icon URL!`));
-                        };
-                        div.innerHTML = `
-                            <img src="${item.url}" style="width:40px; height:40px; object-fit:contain;">
-                            <div style="font-size:11px; margin-top:4px;">${item.name}</div>
-                        `;
-                        grid.appendChild(div);
-                    });
-                }
-                body.appendChild(grid);
+        let picker_target='all';
+        function designNotice(message){document.getElementById('designStatus').textContent=message;}
+        function openPicker(target){picker_target=target;document.getElementById('assetDestination').value=target;document.getElementById('assetSearch').value='';renderAssets();assetsModal.classList.add('show');}
+        function renderAssets(){
+            const body=document.getElementById('assetsModalBody'),search=document.getElementById('assetSearch').value.trim().toLowerCase();
+            body.replaceChildren();
+            for(const [category,items] of Object.entries(presetAssets)){
+                const wallpaper=category==='Wallpapers';
+                if(picker_target!=='all'&&(picker_target==='wallpaper')!==wallpaper)continue;
+                const filtered=items.filter(item=>item.name.toLowerCase().includes(search));if(!filtered.length)continue;
+                const header=document.createElement('div');header.className='SectionHeader';header.textContent=wallpaper?'Wallpapers':'Apps';body.append(header);
+                const grid=document.createElement('div');grid.className='AssetPickerGrid';
+                for(const item of filtered){
+                    const card=document.createElement('button');card.type='button';card.className='AssetPickerCard'+(wallpaper?' Wallpaper':'');
+                    const img=document.createElement('img');img.src=item.url;img.alt='';img.loading='lazy';const label=document.createElement('span');label.textContent=item.name;card.append(img,label);
+                    card.onclick=()=>{if(wallpaper){bgInput.value=item.url;bgInput.dispatchEvent(new Event('input'));}
+                        else if(picker_target==='taskbar')createTbIcon(item.url);
+                        else createDsIcon(item.name,item.url);
+                        assetsModal.classList.remove('show');designNotice(item.name+' added to '+(wallpaper?'your wallpaper':picker_target==='taskbar'?'the taskbar':'the desktop')+'.');queueHistory();};
+                    grid.append(card);
+                }body.append(grid);
             }
+            if(!body.children.length)body.textContent='No matching assets.';
+            document.getElementById('assetPickerTitle').textContent=picker_target==='wallpaper'?'Choose wallpaper':picker_target==='taskbar'?'Add a taskbar app':picker_target==='desktop'?'Add a desktop app':'Asset gallery';
         }
+        document.getElementById('assetDestination').onchange=event=>{picker_target=event.target.value;renderAssets();};
+        document.getElementById('assetSearch').oninput=renderAssets;
+        document.querySelectorAll('[data-picker]').forEach(button=>button.onclick=()=>openPicker(button.dataset.picker));
+        openAssetsBtn.addEventListener('click',()=>openPicker('all'));
         renderAssets();
 
         function getAppState() {
@@ -1897,8 +1893,36 @@
         setupImageInput('dsIconUrl', 'dsFileBtn', 'dsFileInput', 'dsPasteBtn');
         setupImageInput('winInputUrl', 'winFileBtn', 'winFileInput', 'winPasteBtn');
 
+        // Beginner workflow: group settings without changing their original input IDs.
+        const sidebar=document.querySelector('.Sidebar');
+        for(const heading of [...sidebar.querySelectorAll(':scope > .SectionHeader')]){
+            const section=document.createElement('details');section.className='DesignSection';section.open=heading.textContent.startsWith('1.');
+            const summary=document.createElement('summary');summary.textContent=heading.textContent;section.append(summary);sidebar.insertBefore(section,heading);
+            let next=heading.nextElementSibling;heading.remove();
+            while(next&&!next.classList.contains('SectionHeader')){const following=next.nextElementSibling;section.append(next);next=following;}
+        }
+        let history=[],history_index=-1,history_timer,restoring=false;
+        const undo_btn=document.getElementById('undoDesign'),redo_btn=document.getElementById('redoDesign');
+        function historyButtons(){undo_btn.disabled=history_index<=0;redo_btn.disabled=history_index>=history.length-1;}
+        function rememberDesign(){if(restoring)return;const value=JSON.stringify(getAppState());if(history[history_index]===value)return;history=history.slice(0,history_index+1);history.push(value);if(history.length>20)history.shift();history_index=history.length-1;historyButtons();}
+        function queueHistory(){if(restoring)return;clearTimeout(history_timer);history_timer=setTimeout(rememberDesign,180);}
+        function travelHistory(delta){clearTimeout(history_timer);rememberDesign();const index=history_index+delta;if(index<0||index>=history.length)return;restoring=true;try{loadAppState(JSON.parse(history[index]));history_index=index;historyButtons();designNotice(delta<0?'Change undone.':'Change restored.');}finally{restoring=false;}}
+        undo_btn.onclick=()=>travelHistory(-1);redo_btn.onclick=()=>travelHistory(1);
+        sidebar.addEventListener('input',queueHistory);sidebar.addEventListener('change',queueHistory);sidebar.addEventListener('click',queueHistory);document.addEventListener('mouseup',queueHistory);document.addEventListener('dragend',queueHistory);presetsModal.addEventListener('click',queueHistory);
+        function starterLayout(kind){
+            if(!confirm('Replace the current desktop layout? You can undo this change.'))return;
+            rememberDesign();
+            const apps=presetAssets['Icons (Copy to Desktop/Taskbar)'],wallpapers=presetAssets.Wallpapers;
+            const names=kind==='work'?['Explorer','MS Edge','Word','Excel','PowerPoint']:kind==='gaming'?['Roblox','Roblox Studio','MS Edge']:[];
+            const picked=names.map(name=>apps.find(app=>app.name===name)).filter(Boolean);
+            loadAppState({resolution:'1920x1080',bgUrl:wallpapers[kind==='work'?0:1].url,taskbarAlpha:'85',taskbarAlign:'center',tbIcons:picked.slice(0,3).map(app=>app.url),dsIcons:picked.map((app,i)=>({label:app.name,url:app.url,left:10,top:100+i*90})),trashPos:{left:10,top:10},winNodes:[]});
+            rememberDesign();designNotice('Starter layout applied. Add more apps or change the wallpaper.');}
+        document.querySelectorAll('[data-starter]').forEach(button=>button.onclick=()=>starterLayout(button.dataset.starter));
+        rememberDesign();if(typeof ResizeObserver!=='undefined')new ResizeObserver(updateDesktopScale).observe(document.querySelector('.PreviewArea'));
         // Export as image
         exportBtn.addEventListener('click', () => {
+            if(exportBtn.disabled)return;
+            exportBtn.disabled=true;
             const btnOriginalText = exportBtn.innerHTML;
             exportBtn.innerHTML = '<span class="material-symbols-outlined">hourglass_empty</span> Capturing...';
 
@@ -1920,12 +1944,12 @@
 
                     // Restore
                     desktopCanvas.style.transform = origTransform;
-                    exportBtn.innerHTML = btnOriginalText;
+                    exportBtn.innerHTML = btnOriginalText;exportBtn.disabled=false;
                 }).catch(err => {
                     console.error('Error capturing desktop:', err);
                     alert('There was an issue capturing the screen. Ensure your images allow cross-origin sharing (CORS).');
                     desktopCanvas.style.transform = origTransform;
-                    exportBtn.innerHTML = btnOriginalText;
+                    exportBtn.innerHTML = btnOriginalText;exportBtn.disabled=false;
                 });
             }, 100);
         });
