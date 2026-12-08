@@ -359,7 +359,7 @@
         };
     }
     async function mailRequest(action, options = {}) {
-        if (!/^(summary|list|message|send|update)(\?|$)/.test(action)) throw new Error('Unsupported mail action');
+        if (!/^(summary|list|message|send|update|recipients)(\?|$)/.test(action)) throw new Error('Unsupported mail action');
         const current = state();
         if (!current?.token) throw new Error('Log in to use Mail');
         const result = await request('mail/' + action, options, current.token);
