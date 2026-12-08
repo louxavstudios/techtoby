@@ -1,0 +1,59 @@
+/* Desktop shell; mobile retains its original home screen. */
+.WinDesktop,.WinTaskbar,.WinStartMenu,.WinSrOnly { display:none; }
+.desktop-home body { color:#fff; }
+.desktop-home #desktop,.desktop-home .credits,.desktop-home .bloxburg-logo,.desktop-home .customize-banner,.desktop-home .MobileSystemNav { display:none!important; }
+.desktop-home .WinDesktop { display:flex; position:fixed; inset:0 0 48px; flex-direction:column; flex-wrap:wrap; align-content:flex-start; gap:5px 8px; padding:12px; overflow-x:auto; overflow-y:hidden; }
+.WinShortcut { width:96px; height:94px; flex:0 0 94px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:5px; padding:8px 4px 4px; border:1px solid transparent; border-radius:2px; text-decoration:none; color:white; text-align:center; cursor:pointer; }
+.WinShortcut:hover,.WinShortcut.selected,.WinShortcut:focus-visible { background:#a6d2ff38; border-color:#d0e9ff6b; outline:none; }
+.WinShortcut .icon-img { width:48px;height:48px;min-width:48px;min-height:48px;flex:0 0 48px;margin:0;border:0;border-radius:8px;background:none;box-shadow:none;backdrop-filter:none; }
+.WinShortcut .icon-img img { object-fit:contain; }
+.WinShortcutLabel { font-size:12px; line-height:15px; max-width:88px; text-shadow:0 1px 3px #000,0 0 5px #000; overflow-wrap:anywhere; display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden; }
+.desktop-home .WinTaskbar { display:flex; align-items:stretch; position:fixed; bottom:0;left:0;right:0;height:48px; z-index:100; background:rgba(25,25,29,.97); color:white; box-shadow:0 -1px 0 #ffffff26; }
+.WinStartButton,.WinPinned a,.WinTray button { display:flex; align-items:center; justify-content:center; background:none;border:0;color:inherit;text-decoration:none;cursor:pointer; }
+.WinStartButton { width:54px; flex:none; }
+.WinStartButton img { width:30px;height:30px;object-fit:contain; }
+.WinStartButton:hover,.WinStartButton[aria-expanded=true],.WinPinned a:hover,.WinTray button:hover { background:#ffffff1e; }
+.WinPinned {display:flex; align-items:stretch; }
+.WinPinned a {width:52px;position:relative;}
+.WinPinned .icon-img,.WinAppRow .icon-img {width:28px;height:28px;min-width:28px;min-height:28px;flex:0 0 28px;border:0;border-radius:5px;margin:0;background:none;box-shadow:none;backdrop-filter:none;}
+.WinPinned img,.WinAppRow img {object-fit:contain;}
+.WinTray {margin-left:auto;display:flex;align-items:stretch;gap:4px;padding:0 10px;}
+.WinTray button {width:34px;font-size:18px;}
+.WinClock {display:flex;flex-direction:column;justify-content:center;align-items:flex-end;min-width:78px;font-size:11px;line-height:17px;}
+.desktop-home .WinStartMenu:not([hidden]) { display:flex;flex-direction:column; }
+.WinStartMenu {position:fixed;left:0;bottom:48px;width:min(430px,100vw);height:min(550px,calc(100vh - 48px));z-index:110;background:#242428;color:#fff;border:1px solid #ffffff24;box-shadow:8px -6px 32px #0005;padding:20px 16px 10px;animation:WinMenuEnter .16s ease-out; }
+@keyframes WinMenuEnter {from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.WinStartHeading {display:flex;align-items:baseline;justify-content:space-between;margin-bottom:16px;}
+.WinStartHeading strong {font-size:21px;font-weight:600;}.WinStartHeading span{font-size:12px;color:#bfc0c5;}
+.WinSearch {display:flex;align-items:center;gap:8px;background:#38383e;border:1px solid #64646c;padding:0 10px;margin-bottom:16px;}
+.WinSearch span {font-size:23px;line-height:1;}.WinSearch input {width:100%;min-width:0;background:transparent;color:#fff;border:0;outline:none;padding:10px 0;font-size:14px;user-select:text;}
+.WinSearch:focus-within {border-color:#8fc8ff;}
+.WinStartLabel {font-size:12px;color:#bfc0c5;margin:0 0 6px 5px;}
+.WinAppList {overflow:auto;flex:1;min-height:0;scrollbar-width:thin;}
+.WinAppRow {display:flex;align-items:stretch;min-height:45px;gap:2px;}
+.WinAppRow a {display:flex;align-items:center;gap:11px;flex:1;min-width:0;color:white;text-decoration:none;padding:7px 8px;font-size:13px;}
+.WinAppRow a span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.WinAppRow button {width:36px;flex:none;background:transparent;border:0;color:#d5d5db;font-size:19px;cursor:pointer;}
+.WinAppRow a:hover,.WinAppRow button:hover,.WinStartGuide:hover {background:#ffffff1a;}
+.WinAppRow button[aria-pressed=true] {color:#9dcaff;}
+.WinStartGuide {background:none;color:#fff;border:0;text-align:left;padding:12px 8px;margin-top:8px;border-top:1px solid #ffffff20;cursor:pointer;font-size:13px;}
+.WinNoApps {font-size:13px;color:#bbb;padding:16px 8px;}
+.WinSrOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.desktop-home .WinSrOnly {display:block;}
+.desktop-home .WinDesktop .WinShortcut[hidden],.WinStartMenu[hidden] {display:none!important;}
+.WinStartButton:focus-visible,.WinPinned a:focus-visible,.WinTray button:focus-visible,.WinAppRow a:focus-visible,.WinAppRow button:focus-visible,.WinStartGuide:focus-visible {outline:2px solid #9dcaff;outline-offset:-2px;}
+.GuideCard {background:#f7f7fa;max-height:calc(100dvh - 24px);overflow:auto;}
+.GuideImage {height:clamp(140px,36vh,290px);object-fit:contain;object-position:center;background:#e3e5e9;}
+.GuideDot {border:0;cursor:pointer;}
+@media(max-width:768px){.GuideImage{height:clamp(150px,38dvh,270px)}}
+@media(prefers-reduced-motion:reduce){.WinStartMenu{animation:none}.WinShortcut{transition:none}}
+
+.desktop-home .WinDesktop.WinFreeLayout{display:block;overflow:auto;}
+.WinFreeLayout .WinShortcut{position:absolute;}
+.WinStartFooter{display:flex;gap:6px;border-top:1px solid #ffffff20;margin-top:8px;}
+.WinStartFooter button{flex:1;margin:0;border:0;background:none;color:#fff;padding:11px 8px;text-align:left;font-size:13px;cursor:pointer;}
+.WinStartFooter button:hover{background:#ffffff1a;}
+.MobileGuideButton{display:none;}
+.mobile-home .MobileGuideButton{display:grid;place-items:center;position:fixed;right:10px;top:8px;width:30px;height:30px;z-index:10;border:1px solid #ffffff80;border-radius:50%;background:#ffffffbd;color:#252536;font-size:16px;font-weight:600;cursor:pointer;}
+.mobile-home #desktop{padding-top:44px;}
+.WinAppRow a .WinAppLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

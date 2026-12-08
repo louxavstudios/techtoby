@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=1.88"></script>
+    <script src="../account.js?v=1.89"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Settings — Techtoby Corp</title>
@@ -795,6 +795,10 @@
             .ProfileGrid { grid-template-columns: 1fr; }
             .ModalContent { max-height: 78dvh; padding: 16px; }
         }
+        .OsSettingRow { display:flex;align-items:center;justify-content:space-between;gap:18px;padding:8px 0;cursor:pointer; }
+        .OsSettingRow strong { font-size:14px; }
+        .OsSettingRow p {font-size:12px;color:#555;line-height:1.5;margin-top:4px;}
+        .OsSettingRow input {width:20px;height:20px;flex:0 0 20px;accent-color:#6366f1;}
     </style>
     <style id="MobileSystemNavStyles">
         .MobileSystemNav { display: none; }
@@ -894,6 +898,10 @@
                 <span class="material-symbols-outlined" style="font-size: 18px;">person</span>
                 Account
             </div>
+            <div class="SidebarTab" data-page="os" onclick="switchPage('os')">
+                <span class="material-symbols-outlined" style="font-size: 18px;">desktop_windows</span>
+                Operating System
+            </div>
             <div class="SidebarTab" data-page="data" onclick="switchPage('data')">
                 <span class="material-symbols-outlined" style="font-size: 18px;">database</span>
                 Import / Export Data
@@ -918,6 +926,18 @@
 
 
 
+            </div>
+
+            <div class="page" id="page-os">
+                <div class="ContentTitle">Operating System</div>
+                <div class="SettingsCard">
+                    <div class="SettingsCardTitle"><span class="material-symbols-outlined">desktop_windows</span>Desktop layout</div>
+                    <label class="OsSettingRow" for="osPlaceAnywhere">
+                        <div><strong>Place anywhere</strong><p>Drag desktop shortcuts to any available grid position instead of automatically arranging them in columns.</p></div>
+                        <input type="checkbox" id="osPlaceAnywhere" role="switch">
+                    </label>
+                    <div class="SettingsCardActions"><button class="GTextBtn" type="button" id="osRestoreShortcuts">Restore default desktop shortcuts</button><a class="GTextBtn" href="../#getting-started" style="text-decoration:none">Getting Started</a></div>
+                </div>
             </div>
 
             <!-- Import / Export Page -->
@@ -1067,10 +1087,20 @@
             document.querySelectorAll('.SidebarTab').forEach(t => {
                 if (!t.classList.contains('active')) t.classList.add('inactive');
             });
+            if (pageId === 'os') document.getElementById('osPlaceAnywhere').checked = localStorage.getItem('placeAnywhere') === 'true';
             if (pageId === 'data') updateDataSizeInfo();
             if (pageId === 'updates' && !commitsLoaded) fetchCommits();
             if (pageId === 'advanced') initAdvancedPage();
         }
+
+        document.getElementById('osPlaceAnywhere').addEventListener('change', event => {
+            localStorage.setItem('placeAnywhere', String(event.target.checked));
+            showToast('Desktop layout saved','check');
+        });
+        document.getElementById('osRestoreShortcuts').addEventListener('click', () => {
+            for (const key of ['ttcDesktopHiddenApps','ttcDesktopShortcutOrder','ttcDesktopShortcutPositions','desktopItemOrder','itemPositions']) localStorage.removeItem(key);
+            showToast('Desktop shortcuts restored','check');
+        });
 
         // ===== TOAST =====
         let toastTimer = null;

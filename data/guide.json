@@ -1,34 +1,48 @@
 {
-    "steps": [
+    "desktop": [
         {
-            "icon": "👋",
-            "title": "Welcome to Techtoby Corp",
-            "image": "https://cdn.dummtoby.network/assets/legacy/cdn.shawnyxx.dev/fileshare/techtoby-desktop.png",
-            "description": "Your all-in-one toolkit for Welcome to Bloxburg. Manage businesses, create whiteboard decals, build family trees, and more — all from one place."
+            "title": "Welcome to your desktop",
+            "image": "data/guide/desktop.webp",
+            "alt": "Desktop home screen with application shortcuts and bottom taskbar",
+            "description": "All installed apps appear on your desktop by default. Click an icon to open an app, or drag shortcuts to rearrange them. Enable Place anywhere in Settings → Operating System for free grid placement."
         },
         {
-            "icon": "🖥️",
-            "title": "Your Desktop",
-            "video": "https://cdn.dummtoby.network/assets/legacy/cdn.shawnyxx.dev/fileshare/techtoby-desktop.mp4",
-            "description": "The home screen works like a real desktop. Click any app icon to open it. Right-click the desktop for options like customizing the layout."
+            "title": "Open the Start menu",
+            "image": "data/guide/start.webp",
+            "alt": "Start menu showing installed apps and shortcut controls",
+            "description": "Click the Techtoby icon at the bottom left. Search or browse all installed apps. Use + to add an app to the desktop, or the check mark to remove its shortcut. The app stays installed."
         },
         {
-            "icon": "📦",
-            "video": "https://cdn.dummtoby.network/assets/legacy/cdn.shawnyxx.dev/fileshare/techtoby-apps-and-tools.mp4",
-            "title": "Apps & Tools",
-            "description": "Each app is purpose-built for Bloxburg players. From the Business Manager to the Whiteboard, everything is designed to help you plan, organize, and create."
+            "title": "Use the taskbar",
+            "image": "data/guide/taskbar.webp",
+            "alt": "Taskbar with Start, Mail, Stock Market and Settings",
+            "description": "Open Mail, Stock Market or Settings directly from the taskbar. The question mark beside the clock opens Getting Started."
         },
         {
-            "icon": "👤",
-            "video": "https://cdn.dummtoby.network/assets/legacy/cdn.shawnyxx.dev/fileshare/techtoby-profiles.mp4",
-            "title": "Profiles",
-            "description": "Head to Settings to create player profiles. Each profile stores its own data, so you can easily switch between different Bloxburg accounts or save files."
+            "title": "Your account and data",
+            "image": "data/guide/settings-desktop.webp",
+            "description": "Open Settings to sign in or create a Techtoby account. App data automatically synchronizes across devices while signed in. You can also export or import your data in Settings.",
+            "alt": "Settings Account tab"
+        }
+    ],
+    "mobile": [
+        {
+            "title": "Welcome to your home screen",
+            "image": "data/guide/mobile.webp",
+            "alt": "Mobile app grid with bottom navigation",
+            "description": "Tap an app to open it. Apps marked Desktop only require a desktop device. Tap the question mark at the top to reopen this guide."
         },
         {
-            "icon": "💾",
-            "video": "https://cdn.dummtoby.network/assets/legacy/cdn.shawnyxx.dev/fileshare/techtoby-data-and-settings.mp4",
-            "title": "Your Data, Your Control",
-            "description": "All your data is stored locally in your browser. Use Settings to export or import your data if you want to back it up or transfer it to another device."
+            "title": "Navigate your apps",
+            "image": "data/guide/mobile-navigation.webp",
+            "description": "Use the bottom navigation buttons to go back, return home or see the most recently opened app.",
+            "alt": "Mobile bottom navigation and recent app panel"
+        },
+        {
+            "title": "Your account and data",
+            "image": "data/guide/settings-mobile.webp",
+            "description": "Tap Settings to log in or create a Techtoby account. Your app data synchronizes automatically while signed in. Settings also provides data export and import.",
+            "alt": "Mobile Settings Account tab"
         }
     ]
 }

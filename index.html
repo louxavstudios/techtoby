@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="account.js?v=1.87"></script>
+    <script src="account.js?v=1.89"></script>
+    <script>document.documentElement.classList.add((matchMedia("(max-width: 768px)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? "mobile-home" : "desktop-home");</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Techtoby Corp</title>
@@ -172,40 +173,6 @@
             transform: scale(1.05);
         }
 
-
-        /* Context Menu */
-        .ContextMenu {
-            position: absolute;
-            display: none;
-            background: rgba(255, 255, 255, 0.25);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.4);
-            border-radius: 12px;
-            z-index: 200;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12),
-              inset 0 1px 1px rgba(255, 255, 255, 0.6);
-            overflow: hidden;
-            padding: 4px;
-        }
-
-        .ContextMenu button {
-            display: block;
-            width: 180px;
-            padding: 10px 12px;
-            background: transparent;
-            border: none;
-            border-radius: 8px;
-            text-align: left;
-            cursor: pointer;
-            font-size: 13px;
-            color: #000;
-            transition: background 0.15s ease;
-        }
-
-        .ContextMenu button:hover {
-            background: rgba(255, 255, 255, 0.4);
-        }
 
         /* Modal */
         .Modal {
@@ -760,6 +727,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="data/desktop.css?v=1.89">
 </head>
 <body>
     <div class="gridOverlay"></div>
@@ -783,11 +751,22 @@
         <div class="selection-box" id="selection-box"></div>
     </div>
 
-    <!-- Context Menu -->
-    <div id="desktopContextMenu" class="ContextMenu">
-        <button id="customizeHomeBtn">Customize Home Screen</button>
-        <button id="settingsBtn">Settings</button>
-    </div>
+    <main id="winDesktop" class="WinDesktop" aria-label="Desktop shortcuts"></main>
+    <nav id="winTaskbar" class="WinTaskbar" aria-label="Desktop taskbar">
+        <button id="winStartButton" class="WinStartButton" type="button" aria-label="Start" aria-haspopup="dialog" aria-expanded="false" aria-controls="winStartMenu"><img src="https://cdn.dummtoby.network/assets/100005.png" alt=""></button>
+        <div id="winPinned" class="WinPinned"></div>
+        <div class="WinTray"><button id="winGuideButton" type="button" title="Getting Started" aria-label="Getting Started">?</button><div class="WinClock"><span id="winTime"></span><span id="winDate"></span></div></div>
+    </nav>
+    <section id="winStartMenu" class="WinStartMenu" role="dialog" aria-label="Start menu" hidden>
+        <div class="WinStartHeading"><strong>Start</strong><span>Techtoby Corp</span></div>
+        <label class="WinSearch"><span aria-hidden="true">⌕</span><input id="winSearchInput" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
+        <div class="WinStartLabel">All apps</div>
+        <div id="winAppList" class="WinAppList"></div>
+        <div class="WinStartFooter"><button id="winRestoreApps" type="button">Restore shortcuts</button><button id="winStartGuide" class="WinStartGuide" type="button">Getting Started</button></div>
+    </section>
+    <div id="winAnnouncement" class="WinSrOnly" role="status" aria-live="polite"></div>
+
+    <button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started">?</button>
 
     <!-- Reusable Modal Layout -->
     <div id="appModal" class="Modal">
@@ -958,8 +937,6 @@
             }
         }
 
-        // Context Menu Logic
-        const contextMenu = document.getElementById('desktopContextMenu');
 
         // Initialize desktop components asynchronously
         async function initDesktop() {
@@ -988,7 +965,7 @@
             }
         }
 
-        initDesktop();
+        if (document.documentElement.classList.contains("mobile-home")) initDesktop();
 
         // Rectangle Selection Logic
         const desktop = document.querySelector('.desktop');
@@ -1071,28 +1048,6 @@
             selectionBox.style.display = 'none';
         });
 
-        // Context Menu Logic
-        
-        desktop.addEventListener('contextmenu', (e) => {
-            e.preventDefault();
-            const { clientX: mouseX, clientY: mouseY } = e;
-            
-            if (!e.target.closest('.app-icon')) {
-                // Show standard desktop context menu
-                contextMenu.style.display = 'block';
-                contextMenu.style.left = `${mouseX}px`;
-                contextMenu.style.top = `${mouseY}px`;
-            } else {
-                contextMenu.style.display = 'none';
-            }
-        });
-
-        document.addEventListener('click', (e) => {
-            if (e.button === 0) {
-                contextMenu.style.display = 'none';
-            }
-        });
-
         // Modal Logic
         const modal = document.getElementById('appModal');
         const modalTitle = document.getElementById('modalTitle');
@@ -1103,7 +1058,6 @@
             modalTitle.textContent = title;
             modalBody.innerHTML = contentHTML;
             modal.classList.add('show');
-            contextMenu.style.display = 'none'; // hide context menu when opening a modal
         }
 
         closeModalBtn.addEventListener('click', () => {
@@ -1114,60 +1068,6 @@
             if (e.target === modal) {
                 modal.classList.remove('show');
             }
-        });
-
-        // Context Menu Button Actions
-        document.getElementById('settingsBtn').addEventListener('click', () => {
-            const isPlaceAnywhere = localStorage.getItem('placeAnywhere') === 'true';
-            
-            const html = `
-                <div style="padding: 10px 0; color: #000;">
-                    <label style="display:flex; align-items:center; gap:10px; cursor:pointer;">
-                        <input type="checkbox" id="placeAnywhereCheck" ${isPlaceAnywhere ? 'checked' : ''} style="width:18px; height:18px;">
-                        <span style="font-weight:bold;">Place Anywhere</span>
-                    </label>
-                    <p style="margin:5px 0 0 28px; font-size:12px; color:rgba(0,0,0,0.7);">
-                        Allows you to place apps anywhere on the grid without forcing them to neatly stack to the top left.
-                    </p>
-                </div>
-            `;
-            openModal('Settings', html);
-            
-            setTimeout(() => {
-                document.getElementById('placeAnywhereCheck').addEventListener('change', (e) => {
-                    const isChecked = e.target.checked;
-                    localStorage.setItem('placeAnywhere', isChecked ? 'true' : 'false');
-                    
-                    document.querySelectorAll('.desktop-item').forEach(item => {
-                        const spanCols = item.dataset.spanCols || 1;
-                        const spanRows = item.dataset.spanRows || 1;
-
-                        if (!isChecked) {
-                            // Revert to packing
-                            item.style.gridColumn = `span ${spanCols}`;
-                            item.style.gridRow = `span ${spanRows}`;
-                            localStorage.removeItem('itemPositions');
-                        } else {
-                            // If toggled ON, they remain densely packed until manually dragged, 
-                            // or we can save their current auto-placed positions explicitly.
-                            const style = window.getComputedStyle(item);
-                            const r = style.gridRowStart;
-                            const c = style.gridColumnStart;
-                            if (r !== 'auto' && c !== 'auto') {
-                                item.style.gridColumn = `${c} / span ${spanCols}`;
-                                item.style.gridRow = `${r} / span ${spanRows}`;
-                            }
-                        }
-                    });
-                    
-                    saveItemPositions();
-                });
-            }, 50);
-        });
-
-        document.getElementById('customizeHomeBtn').addEventListener('click', () => {
-            document.body.classList.add('customizing');
-            contextMenu.style.display = 'none';
         });
 
         document.getElementById('doneCustomizeBtn').addEventListener('click', () => {
@@ -1486,16 +1386,16 @@
         });
 
         // ===== GET STARTED GUIDE =====
-        const GUIDE_DISMISSED_KEY = 'ttcGuideDismissed';
+        const GUIDE_DEVICE = document.documentElement.classList.contains('mobile-home') ? 'mobile' : 'desktop';
+        const GUIDE_DISMISSED_KEY = 'ttcGuideDismissedV2_' + GUIDE_DEVICE;
 
         (async function initGuide() {
-            if (localStorage.getItem(GUIDE_DISMISSED_KEY) === 'true') return;
-            if (sessionStorage.getItem(GUIDE_DISMISSED_KEY) === 'true') return;
+            const auto_show = localStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true' && sessionStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true';
             try {
-                const res = await fetch('data/guide.json');
+                const res = await fetch('data/guide.json?v=1.89');
                 if (!res.ok) return;
                 const guide = await res.json();
-                const steps = guide.steps;
+                const steps = guide[GUIDE_DEVICE] || guide.steps;
                 if (!steps || steps.length === 0) return;
 
                 let currentStep = 0;
@@ -1511,7 +1411,9 @@
 
                 // Build dots
                 steps.forEach((_, i) => {
-                    const dot = document.createElement('div');
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.setAttribute('aria-label', 'Go to step ' + (i + 1));
                     dot.className = 'GuideDot';
                     dot.addEventListener('click', () => { currentStep = i; renderStep(); });
                     dotsEl.appendChild(dot);
@@ -1535,7 +1437,10 @@
                             imageArea.innerHTML = '<video class="GuideVideo" src="' + url + '" autoplay loop muted playsinline></video>';
                         }
                     } else if (step.image) {
-                        imageArea.innerHTML = '<img class="GuideImage" src="' + step.image + '" alt="">';
+                        imageArea.replaceChildren();
+                        const image = document.createElement('img');
+                        image.className = 'GuideImage'; image.src = step.image; image.alt = step.alt || step.title || '';
+                        imageArea.appendChild(image);
                     } else if (step.icon) {
                         imageArea.innerHTML = '<div class="GuideImagePlaceholder">' + step.icon + '</div>';
                     } else {
@@ -1581,15 +1486,17 @@
                     overlay.classList.remove('show');
                 }
 
+                window.openGettingStarted = () => { currentStep = 0; renderStep(); overlay.classList.add('show'); };
                 renderStep();
-                // Small delay so the page loads first
-                setTimeout(() => overlay.classList.add('show'), 400);
+                if (location.hash === '#getting-started') { window.openGettingStarted(); history.replaceState(null,'',location.pathname+location.search); }
+                else if (auto_show) setTimeout(() => overlay.classList.add('show'), 400);
             } catch (e) {
                 // guide.json not found or empty — silently skip
             }
         })();
 
     </script>
+    <script src="data/desktop.js?v=1.89"></script>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
         <button type="button" data-mobile-nav="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" data-mobile-nav="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H5v-8.5"/><path d="M9.5 20v-5h5v5"/></svg></button>
