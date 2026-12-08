@@ -29,7 +29,7 @@
 .WinSearch span {font-size:23px;line-height:1;}.WinSearch input {width:100%;min-width:0;background:transparent;color:#fff;border:0;outline:none;padding:10px 0;font-size:14px;user-select:text;}
 .WinSearch:focus-within {border-color:#8fc8ff;}
 .WinStartLabel {font-size:12px;color:#bfc0c5;margin:0 0 6px 5px;}
-.WinAppList {overflow:auto;flex:1;min-height:0;scrollbar-width:thin;}
+.WinAppList {overflow-x:hidden;overflow-y:auto;flex:1;min-height:0;scrollbar-width:thin;scrollbar-color:#ffffff45 transparent;}
 .WinAppRow {display:flex;align-items:stretch;min-height:45px;gap:2px;}
 .WinAppRow a {display:flex;align-items:center;gap:11px;flex:1;min-width:0;color:white;text-decoration:none;padding:7px 8px;font-size:13px;}
 .WinAppRow a span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}

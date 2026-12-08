@@ -12,9 +12,9 @@ html.ttc-custom-wallpaper.desktop-home body::before,html.ttc-custom-wallpaper.mo
 
 @media(max-width:768px){html .TtcSystemTaskbar{position:fixed;bottom:0;left:0;right:0;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);z-index:90}html .TtcSystemTaskbar button .material-symbols-outlined{font-size:23px}html.ttc-embedded .TtcSystemTaskbar{display:none!important}}
 
-/* System taskbar scrollbars only; keep the track transparent. */
-:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar){scrollbar-width:thin;scrollbar-color:#ffffff45 transparent;}
-:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar{width:5px;height:5px;background:transparent;}
-:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-track,:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-corner{background:transparent;}
-:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb{background:#ffffff45;border-radius:8px;}
-:is(.WinTaskbar,.WinTaskbar .WinPinned,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb:hover{background:#ffffff70;}
+/* System taskbar and Start menu scrollbars; keep the tracks transparent. */
+:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar){scrollbar-width:thin;scrollbar-color:#ffffff45 transparent;}
+:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar{width:5px;height:5px;background:transparent;}
+:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-track,:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-corner{background:transparent;}
+:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb{background:#ffffff45;border-radius:8px;}
+:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb:hover{background:#ffffff70;}
