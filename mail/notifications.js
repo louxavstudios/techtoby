@@ -4,7 +4,7 @@
     const icon_url = 'https://cdn.dummtoby.network/dump/mail.webp';
     const sound_url = 'https://cdn.dummtoby.network/dump/notification.mp3';
     const preference_key = '__ttcAccountMailSound';
-    const title = document.title;
+    let title = document.title;
     const audio = new Audio(sound_url);
     audio.preload = 'none';
     let summary = {unread:0,latest:0};
@@ -88,6 +88,7 @@
     const base=new URL('../',document.currentScript.src).href;
     window.TechtobyMail={refresh,enableAlerts,disableSound,soundEnabled,current:()=>({...summary}),base};
     function start(){
+        title = document.title;
         const style=document.createElement('style');
         style.textContent='[data-app-id="mail"].MailUnread .icon-img{position:relative}[data-app-id="mail"].MailUnread .icon-img::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#dc2626;z-index:4;pointer-events:none}';
         document.head.append(style);
