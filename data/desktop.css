@@ -57,3 +57,44 @@
 .mobile-home .MobileGuideButton{display:grid;place-items:center;position:fixed;right:10px;top:8px;width:30px;height:30px;z-index:10;border:1px solid #ffffff80;border-radius:50%;background:#ffffffbd;color:#252536;font-size:16px;font-weight:600;cursor:pointer;}
 .mobile-home #desktop{padding-top:44px;}
 .WinAppRow a .WinAppLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+
+/* Window manager, marquee selection and desktop context menu. */
+.desktop-home .WinDesktop{user-select:none;}
+.WinWindows,.WinSelection,.WinContext{display:none;}
+.desktop-home .WinWindows{display:block;position:fixed;inset:0 0 48px;pointer-events:none;z-index:50;}
+.WinWindow{position:absolute;display:flex;flex-direction:column;pointer-events:auto;min-width:0;min-height:0;background:#eef0f3;border:1px solid #9399a4;border-radius:7px;box-shadow:0 8px 30px #0005;color:#20242c;overflow:visible;}
+.WinWindow[hidden]{display:none!important;}
+.WinWindowActive{border-color:#658cc7;box-shadow:0 12px 40px #0006;}
+.WinWindowHeader{display:flex;align-items:center;gap:8px;flex:0 0 36px;background:#e3e6ec;border-radius:6px 6px 0 0;padding-left:10px;cursor:move;touch-action:none;user-select:none;}
+.WinWindowActive .WinWindowHeader{background:#f7f8fb;}
+.WinWindowHeader img{width:20px;height:20px;object-fit:contain;flex:none;}
+.WinWindowTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:600;}
+.WinWindowControls{display:flex;align-self:stretch;flex:none;}
+.WinWindowControls button{width:37px;display:grid;place-items:center;border:0;background:none;color:#242934;cursor:pointer;}
+.WinWindowControls .material-symbols-outlined{font-size:19px;}
+.WinWindowControls button:hover{background:#d4dae4;}
+.WinWindowControls .WinCloseWindow:hover{background:#cf3030;color:white;}
+.WinFrame{width:100%;flex:1;min-height:0;border:0;background:#fff;border-radius:0 0 6px 6px;}
+.WinInteracting .WinFrame{pointer-events:none;}
+.WinResize{position:absolute;touch-action:none;z-index:2;}
+.WinResize-n,.WinResize-s{height:7px;left:7px;right:7px;cursor:ns-resize;}
+.WinResize-n{top:-3px}.WinResize-s{bottom:-3px}
+.WinResize-e,.WinResize-w{width:7px;top:7px;bottom:7px;cursor:ew-resize;}
+.WinResize-e{right:-3px}.WinResize-w{left:-3px}
+.WinResize-ne,.WinResize-nw,.WinResize-se,.WinResize-sw{width:12px;height:12px;}
+.WinResize-ne{right:-3px;top:-3px;cursor:nesw-resize}.WinResize-nw{left:-3px;top:-3px;cursor:nwse-resize}.WinResize-se{right:-3px;bottom:-3px;cursor:nwse-resize}.WinResize-sw{left:-3px;bottom:-3px;cursor:nesw-resize}
+.WinMaximized,.WinWindow:fullscreen{border:0;border-radius:0;}
+.WinMaximized .WinResize,.WinWindow:fullscreen .WinResize{display:none;}
+.WinWindow:fullscreen{width:100vw!important;height:100vh!important;left:0!important;top:0!important;}
+.WinRunning{border-left:1px solid #ffffff24;overflow:auto;min-width:0;}
+.WinRunning:empty{display:none;}
+.WinPinned a.WinRunningApp:after{content:'';position:absolute;bottom:1px;height:3px;left:8px;right:8px;background:#9bc6ff;}
+.WinPinned a.WinActiveApp{background:#ffffff2b!important;}
+.WinPinned a.WinMinimizedApp:after{background:#999;}
+.desktop-home .WinSelection:not([hidden]){display:block;position:fixed;z-index:45;pointer-events:none;background:#2987d52b;border:1px solid #84caff;}
+.desktop-home .WinContext:not([hidden]){display:flex;flex-direction:column;position:fixed;z-index:130;min-width:205px;max-width:calc(100vw - 8px);background:#f8f9fb;color:#20242c;border:1px solid #b9c0cb;border-radius:5px;box-shadow:0 6px 20px #0004;padding:4px;}
+.WinContext button{display:flex;align-items:center;gap:10px;background:none;border:0;padding:8px 10px;text-align:left;color:inherit;font-size:13px;cursor:pointer;}
+.WinContext button:hover,.WinContext button:focus-visible{background:#dae8ff;outline:none;}
+.WinContext .material-symbols-outlined{font-size:19px;}
+.WinShortcut.selected{background:#3b8edb45;border-color:#a8d8ff;}
+.WinAppRow button .material-symbols-outlined{font-size:20px;}

@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=1.89"></script>
+    <script src="../account.js?v=1.90"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Settings — Techtoby Corp</title>
@@ -938,6 +938,13 @@
                     </label>
                     <div class="SettingsCardActions"><button class="GTextBtn" type="button" id="osRestoreShortcuts">Restore default desktop shortcuts</button><a class="GTextBtn" href="../#getting-started" style="text-decoration:none">Getting Started</a></div>
                 </div>
+                <div class="SettingsCard">
+                    <div class="SettingsCardTitle"><span class="material-symbols-outlined">wallpaper</span>Wallpaper</div>
+                    <img id="osWallpaperPreview" alt="Current wallpaper" style="width:100%;max-width:380px;aspect-ratio:16/9;object-fit:cover;border-radius:9px;background:#ddd">
+                    <div class="SettingsCardDesc">Choose a PNG, JPEG or WebP image up to 8 MB. The image is uploaded to the Techtoby CDN; do not upload private images. Your wallpaper syncs with your account.</div>
+                    <div class="SettingsCardActions"><button class="GTextBtn primary" type="button" id="osWallpaperUpload"><span class="material-symbols-outlined">upload</span>Choose wallpaper</button><button class="GTextBtn" type="button" id="osWallpaperReset">Restore default</button></div>
+                    <input id="osWallpaperFile" type="file" accept="image/png,image/jpeg,image/webp" hidden><p class="SettingsCardDesc" id="osWallpaperStatus" role="status"></p>
+                </div>
             </div>
 
             <!-- Import / Export Page -->
@@ -1087,12 +1094,29 @@
             document.querySelectorAll('.SidebarTab').forEach(t => {
                 if (!t.classList.contains('active')) t.classList.add('inactive');
             });
-            if (pageId === 'os') document.getElementById('osPlaceAnywhere').checked = localStorage.getItem('placeAnywhere') === 'true';
+            if (pageId === 'os') {document.getElementById('osPlaceAnywhere').checked = localStorage.getItem('placeAnywhere') !== 'false';renderWallpaperSettings();}
             if (pageId === 'data') updateDataSizeInfo();
             if (pageId === 'updates' && !commitsLoaded) fetchCommits();
             if (pageId === 'advanced') initAdvancedPage();
         }
 
+        function renderWallpaperSettings(){
+            const system=window.TechtobySystem;const current=system?.currentWallpaper();
+            document.getElementById('osWallpaperPreview').src=current||system?.defaultWallpaper||'https://cdn.dummtoby.network/assets/100001.png';
+            document.getElementById('osWallpaperReset').disabled=!current;
+        }
+        document.getElementById('osWallpaperUpload').onclick=()=>document.getElementById('osWallpaperFile').click();
+        document.getElementById('osWallpaperFile').onchange=async event=>{
+            const file=event.target.files[0];if(!file)return;
+            const upload=document.getElementById('osWallpaperUpload'),reset=document.getElementById('osWallpaperReset'),status=document.getElementById('osWallpaperStatus');
+            upload.disabled=reset.disabled=true;status.textContent='Uploading wallpaper…';
+            try{if(!window.TechtobySystem)throw Error('System is still loading. Try again.');await window.TechtobySystem.uploadWallpaper(file);status.textContent='Wallpaper updated.';}
+            catch(error){status.textContent=error.message;}finally{upload.disabled=false;event.target.value='';renderWallpaperSettings();}
+        };
+        document.getElementById('osWallpaperReset').onclick=()=>{window.TechtobySystem?.resetWallpaper();renderWallpaperSettings();document.getElementById('osWallpaperStatus').textContent='Default wallpaper restored.';};
+        window.addEventListener('techtoby-wallpaper-change',renderWallpaperSettings);
+        window.addEventListener('techtoby-shell-refresh',()=>{document.getElementById('osPlaceAnywhere').checked=localStorage.getItem('placeAnywhere')!=='false';renderWallpaperSettings();});
+        window.addEventListener('storage',event=>{if(event.key==='ttcWallpaper')renderWallpaperSettings();});
         document.getElementById('osPlaceAnywhere').addEventListener('change', event => {
             localStorage.setItem('placeAnywhere', String(event.target.checked));
             showToast('Desktop layout saved','check');

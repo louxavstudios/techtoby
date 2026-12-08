@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="account.js?v=1.89"></script>
+    <script src="account.js?v=1.90"></script>
     <script>document.documentElement.classList.add((matchMedia("(max-width: 768px)").matches || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)) ? "mobile-home" : "desktop-home");</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -727,7 +727,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="data/desktop.css?v=1.89">
+    <link rel="stylesheet" href="data/desktop.css?v=1.90">
 </head>
 <body>
     <div class="gridOverlay"></div>
@@ -752,21 +752,24 @@
     </div>
 
     <main id="winDesktop" class="WinDesktop" aria-label="Desktop shortcuts"></main>
+    <div id="winSelection" class="WinSelection" hidden></div>
+    <section id="winWindows" class="WinWindows" aria-label="Open apps"></section>
+    <div id="winContext" class="WinContext" role="menu" hidden></div>
     <nav id="winTaskbar" class="WinTaskbar" aria-label="Desktop taskbar">
         <button id="winStartButton" class="WinStartButton" type="button" aria-label="Start" aria-haspopup="dialog" aria-expanded="false" aria-controls="winStartMenu"><img src="https://cdn.dummtoby.network/assets/100005.png" alt=""></button>
-        <div id="winPinned" class="WinPinned"></div>
-        <div class="WinTray"><button id="winGuideButton" type="button" title="Getting Started" aria-label="Getting Started">?</button><div class="WinClock"><span id="winTime"></span><span id="winDate"></span></div></div>
+        <div id="winPinned" class="WinPinned"></div><div id="winRunning" class="WinPinned WinRunning"></div>
+        <div class="WinTray"><button id="winGuideButton" type="button" title="Getting Started" aria-label="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help</span></button><div class="WinClock"><span id="winTime"></span><span id="winDate"></span></div></div>
     </nav>
     <section id="winStartMenu" class="WinStartMenu" role="dialog" aria-label="Start menu" hidden>
         <div class="WinStartHeading"><strong>Start</strong><span>Techtoby Corp</span></div>
-        <label class="WinSearch"><span aria-hidden="true">⌕</span><input id="winSearchInput" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
+        <label class="WinSearch"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="winSearchInput" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
         <div class="WinStartLabel">All apps</div>
         <div id="winAppList" class="WinAppList"></div>
         <div class="WinStartFooter"><button id="winRestoreApps" type="button">Restore shortcuts</button><button id="winStartGuide" class="WinStartGuide" type="button">Getting Started</button></div>
     </section>
     <div id="winAnnouncement" class="WinSrOnly" role="status" aria-live="polite"></div>
 
-    <button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started">?</button>
+    <button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help</span></button>
 
     <!-- Reusable Modal Layout -->
     <div id="appModal" class="Modal">
@@ -1496,7 +1499,8 @@
         })();
 
     </script>
-    <script src="data/desktop.js?v=1.89"></script>
+    <script src="data/windows.js?v=1.90"></script>
+    <script src="data/desktop.js?v=1.90"></script>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
         <button type="button" data-mobile-nav="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button type="button" data-mobile-nav="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H5v-8.5"/><path d="M9.5 20v-5h5v5"/></svg></button>

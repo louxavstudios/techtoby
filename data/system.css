@@ -1,0 +1,13 @@
+/* Shared system navigation and Google Material Symbols. */
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap');
+:root{--ttc-taskbar-bg:#22252b;--ttc-taskbar-ink:#f4f5f7;--ttc-taskbar-border:#ffffff24;--ttc-taskbar-hover:#ffffff1c;--ttc-taskbar-height:48px}
+.material-symbols-outlined{font-family:'Material Symbols Outlined'!important;font-weight:400;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;word-wrap:normal;direction:ltr;font-feature-settings:'liga';-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;flex-shrink:0}
+html .WinTaskbar,html .MobileSystemNav,html .MobileNav,html .TtcSystemTaskbar{background:var(--ttc-taskbar-bg)!important;color:var(--ttc-taskbar-ink)!important;border-top:1px solid var(--ttc-taskbar-border)!important;box-shadow:0 -1px 8px #0002!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html .MobileSystemNav button,html .MobileNav button,html .TtcSystemTaskbar button{color:var(--ttc-taskbar-ink)!important;background:transparent!important;border:0!important;display:flex;align-items:center;justify-content:center;cursor:pointer}
+html .WinTaskbar button:hover,html .WinTaskbar a:hover,html .MobileSystemNav button:hover,html .MobileNav button:hover{background:var(--ttc-taskbar-hover)!important}
+html .MobileSystemNav .material-symbols-outlined,html .MobileNav .material-symbols-outlined{font-size:23px;pointer-events:none}
+html.ttc-embedded .MobileSystemNav,html.ttc-embedded .MobileNav,html.ttc-embedded .LegacyHomeButton,html.ttc-embedded .HomeButton,html.ttc-embedded a[title="Home"][href="../"]{display:none!important}
+html.ttc-custom-wallpaper,html.ttc-custom-wallpaper body{background-image:var(--ttc-wallpaper)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-attachment:fixed!important}
+html.ttc-custom-wallpaper.desktop-home body::before,html.ttc-custom-wallpaper.mobile-home body::before{background-image:var(--ttc-wallpaper)!important;background-position:center!important}
+
+@media(max-width:768px){html .TtcSystemTaskbar{position:fixed;bottom:0;left:0;right:0;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);z-index:90}html .TtcSystemTaskbar button .material-symbols-outlined{font-size:23px}html.ttc-embedded .TtcSystemTaskbar{display:none!important}}

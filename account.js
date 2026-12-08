@@ -88,9 +88,11 @@
         return !!(document.activeElement?.matches?.('input:not([type=button]):not([type=submit]),textarea,select,[contenteditable="true"]') ||
             document.querySelector('.ModalOverlay.active,.ModalOverlay.open,.Modal.open,[role="dialog"][aria-modal="true"]:not([hidden])'));
     }
+    const shell_keys = new Set(['ttcDesktopHiddenApps','ttcDesktopShortcutOrder','ttcDesktopShortcutPositions','placeAnywhere','ttcWallpaper','techtobyLastOpenedApp','ttcGuideDismissedV2_desktop','ttcGuideDismissedV2_mobile']);
     function reloadWhenIdle(){
         if(!pending_reload||signing_out||editingNow()||document.hidden)return;
         pending_reload=false;
+        if(document.documentElement.classList.contains('desktop-home')) { window.dispatchEvent(new Event('techtoby-shell-refresh')); return; }
         if(!/\/mail\/(?:index\.html)?$/.test(location.pathname))location.reload();
     }
     function schedule(){
@@ -123,7 +125,11 @@
             const changed=!same(after,next);
             if(changed)apply(next);
             persist({...state(),account:remote.account||state().account,base:merged,revision});
-            if(changed)pending_reload=true;
+            if(changed){
+                const keys=new Set([...Object.keys(after),...Object.keys(next)]);
+                if([...keys].some(key=>after[key]!==next[key]&&!shell_keys.has(key)))pending_reload=true;
+                if([...keys].some(key=>after[key]!==next[key]&&shell_keys.has(key)))window.dispatchEvent(new Event('techtoby-shell-refresh'));
+            }
             if(!same(snapshot(),merged))schedule();
             notify(Object.keys(conflicts).length?'Saved to your account · conflicting cloud values backed up':'Saved to your account');
             return;
@@ -664,6 +670,10 @@
     }
     window.TechtobyAccount = { sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
     if (document.currentScript?.src) {
+        const base=new URL('.',document.currentScript.src);
+        if(window.parent!==window && window.frameElement?.classList.contains('WinFrame'))document.documentElement.classList.add('ttc-embedded');
+        const global_style=document.createElement('link');global_style.rel='stylesheet';global_style.href=new URL('data/system.css?v=1.90',base).href;document.head.appendChild(global_style);
+        const global_script=document.createElement('script');global_script.src=new URL('data/system.js?v=1.90',base).href;global_script.async=false;document.head.appendChild(global_script);
         const script = document.createElement('script');
         script.src = new URL('mail/notifications.js', document.currentScript.src).href;
         script.async = true;
@@ -676,7 +686,7 @@
             let old_token;try{old_token=JSON.parse(event.oldValue||'null')?.token;}catch{}
             if(old_token!==state()?.token)location.reload();
         }else if(event.key === avatarKey(state()?.account?.id)){avatar_memory=null; const cached=cachedAvatar(state()?.account?.id); if(cached)displayAvatar(cached.id,cached.image);}
-        else if(event.key&&!event.key.startsWith('__ttcAccount')){pending_reload=true;schedule();}
+        else if(event.key&&!event.key.startsWith('__ttcAccount')){if(!shell_keys.has(event.key))pending_reload=true;schedule();}
     });
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {reloadWhenIdle();sync().catch(()=>{});refreshAvatar().catch(()=>{});}

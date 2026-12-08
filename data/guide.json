@@ -4,7 +4,7 @@
             "title": "Welcome to your desktop",
             "image": "data/guide/desktop.webp",
             "alt": "Desktop home screen with application shortcuts and bottom taskbar",
-            "description": "All installed apps appear on your desktop by default. Click an icon to open an app, or drag shortcuts to rearrange them. Enable Place anywhere in Settings → Operating System for free grid placement."
+            "description": "All installed apps appear by default. Double-click an icon to open its window, drag shortcuts around the desktop, or drag a selection rectangle to select several. Place anywhere is enabled by default and can be changed in Settings → Operating System."
         },
         {
             "title": "Open the Start menu",
@@ -16,12 +16,12 @@
             "title": "Use the taskbar",
             "image": "data/guide/taskbar.webp",
             "alt": "Taskbar with Start, Mail, Stock Market and Settings",
-            "description": "Open Mail, Stock Market or Settings directly from the taskbar. The question mark beside the clock opens Getting Started."
+            "description": "Open Mail, Stock Market or Settings from the taskbar. Running apps also appear here; click an active app to minimize it or click a minimized app to restore it. Windows can be dragged, resized and maximized."
         },
         {
             "title": "Your account and data",
             "image": "data/guide/settings-desktop.webp",
-            "description": "Open Settings to sign in or create a Techtoby account. App data automatically synchronizes across devices while signed in. You can also export or import your data in Settings.",
+            "description": "Open Settings to sign in or create a Techtoby account. App data automatically synchronizes across devices while signed in. You can also export or import your data in Settings. Change your wallpaper from Operating System settings.",
             "alt": "Settings Account tab"
         }
     ],
