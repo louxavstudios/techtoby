@@ -80,6 +80,16 @@
             "icon": "https://cdn.dummtoby.network/assets/100020.png"
         },
         {
+            "name": "mail",
+            "display_name": "Mail",
+            "long_name": "Techtoby Mail",
+            "version": "1.0",
+            "description": "Send and receive private internal emails with your Techtoby account.",
+            "author": "dummtoby",
+            "path": "mail/",
+            "icon": "https://cdn.dummtoby.network/dump/mail.webp"
+        },
+        {
             "name": "settings",
             "long_name": "Settings",
             "version": "1.0",
