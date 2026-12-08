@@ -2,7 +2,8 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Settings — Techtoby Corp</title>
@@ -1211,11 +1212,11 @@
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = async (e) => {
                 try {
                     const data = JSON.parse(e.target.result);
                     if (typeof data !== 'object' || data === null) throw new Error('Invalid format');
-                    if (!confirm('This will overwrite ALL current data. Continue?')) return;
+                    if (!await confirm('This will overwrite ALL current data. Continue?')) return;
                     applyImportedData(data);
                     showToast('Data imported successfully', 'check');
                 } catch (err) {
@@ -1232,7 +1233,7 @@
             document.getElementById('importStringInput').focus();
         }
 
-        function importFromString() {
+        async function importFromString() {
             const input = document.getElementById('importStringInput').value.trim();
             if (!input) {
                 showToast('Paste a data string first', 'warning');
@@ -1242,7 +1243,7 @@
                 const json = decodeURIComponent(escape(atob(input)));
                 const data = JSON.parse(json);
                 if (typeof data !== 'object' || data === null) throw new Error('Invalid format');
-                if (!confirm('This will overwrite ALL current data. Continue?')) return;
+                if (!await confirm('This will overwrite ALL current data. Continue?')) return;
                 applyImportedData(data);
                 document.getElementById('importStringArea').style.display = 'none';
                 showToast('Data imported successfully', 'check');
@@ -1264,9 +1265,9 @@
 
         }
 
-        function clearAllData() {
-            if (!confirm('This will permanently delete ALL data for the entire site. Are you sure?')) return;
-            if (!confirm('This is your last chance. All settings and app data will be erased.')) return;
+        async function clearAllData() {
+            if (!await confirm('This will permanently delete ALL data for the entire site. Are you sure?')) return;
+            if (!await confirm('This is your last chance. All settings and app data will be erased.')) return;
             localStorage.clear();
             updateDataSizeInfo();
             showToast('All data cleared', 'delete_forever');

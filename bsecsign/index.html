@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>BS.EC Sign Generator</title>
@@ -2938,8 +2939,8 @@
             showToast('Sign saved', 'success');
         }
 
-        function deleteSign(id) {
-            if (!confirm('Delete this saved sign? This cannot be undone.')) return;
+        async function deleteSign(id) {
+            if (!await confirm('Delete this saved sign? This cannot be undone.')) return;
             setSaves(getSaves().filter(s => s.id !== id));
             renderSaves();
             showToast('Sign deleted', 'info');

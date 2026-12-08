@@ -2067,8 +2067,8 @@ function deleteSelected() {
     multiSelected.clear(); selectItem(null); draw();
 }
 
-function clearFloor() {
-    if (!confirm('Clear everything on ' + floorLabel(currentFloor) + '?')) return;
+async function clearFloor() {
+    if (!await confirm('Clear everything on ' + floorLabel(currentFloor) + '?')) return;
     pushHistory();
     floorData[currentFloor] = { walls: [], openings: [], roofs: [], furniture: [], floors: [], fences: [], marks: [], parking: [] };
     multiSelected.clear(); selectItem(null); draw();
@@ -2750,7 +2750,7 @@ function updateCursor() {
 
 const HINTS = {
     select: 'Click to select • drag to move • drag corners to resize • Del to delete',
-    wall: 'Hold and drag to draw a wall at any angle, release to confirm (hold Shift to lock to an axis)',
+    wall: 'Hold and drag to draw a wall at any angle, release to await confirm(hold Shift to lock to an axis)',
     door: 'Move over a wall and click to drop a door',
     window: 'Move over a wall and click to drop a window',
     roof: 'Hold and drag a rectangle, release to confirm',
@@ -3005,9 +3005,9 @@ function exportCustomFurniture(def) {
     document.body.appendChild(a); a.click(); a.remove();
 }
 
-function deleteCustomFurniture(id) {
+async function deleteCustomFurniture(id) {
     const def = getDef(id);
-    if (!def || !confirm('Delete custom furniture "' + def.name + '"?')) return;
+    if (!def || !await confirm('Delete custom furniture "' + def.name + '"?')) return;
     customDefs = customDefs.filter(d => d.id !== id);
     saveCustoms(customDefs);
     if (currentFurnitureDef === id) { currentFurnitureDef = 'sofa'; updateFurnitureButton(); }
@@ -3069,7 +3069,7 @@ function renderPatternLibrary() {
             const exp = document.createElement('button'); exp.title = 'Export'; exp.innerHTML = "<span class='material-symbols-outlined'>download</span>";
             exp.onclick = (ev) => { ev.stopPropagation(); const d = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(def)); const a = document.createElement('a'); a.href = d; a.download = 'pattern_' + def.name.replace(/\s+/g, '_') + '.json'; document.body.appendChild(a); a.click(); a.remove(); };
             const del = document.createElement('button'); del.title = 'Delete'; del.innerHTML = "<span class='material-symbols-outlined'>delete</span>";
-            del.onclick = (ev) => { ev.stopPropagation(); if (!confirm('Delete pattern "' + def.name + '"?')) return; customPatterns = customPatterns.filter(p => p.id !== def.id); savePatterns(customPatterns); if (currentPatternId === def.id) { currentPatternId = 'wood'; updatePatternButton(); } renderPatternLibrary(); draw(); };
+            del.onclick = async (ev) => { ev.stopPropagation(); if (!await confirm('Delete pattern "' + def.name + '"?')) return; customPatterns = customPatterns.filter(p => p.id !== def.id); savePatterns(customPatterns); if (currentPatternId === def.id) { currentPatternId = 'wood'; updatePatternButton(); } renderPatternLibrary(); draw(); };
             acts.appendChild(edit); acts.appendChild(exp); acts.appendChild(del); el.appendChild(acts);
         }
         grid.appendChild(el);
@@ -3557,13 +3557,13 @@ function importPlanFile(file) {
     };
     reader.readAsText(file);
 }
-function deletePlan(name) {
-    if (!confirm('Delete plan "' + name + '"?')) return;
+async function deletePlan(name) {
+    if (!await confirm('Delete plan "' + name + '"?')) return;
     const plans = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     delete plans[name]; localStorage.setItem(STORAGE_KEY, JSON.stringify(plans)); renderPlansList();
 }
-function overwritePlan(name) {
-    if (!confirm('Overwrite "' + name + '" with the current drawing? This replaces the saved plan.')) return;
+async function overwritePlan(name) {
+    if (!await confirm('Overwrite "' + name + '" with the current drawing? This replaces the saved plan.')) return;
     const plans = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
     plans[name] = collectPlanData();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(plans));

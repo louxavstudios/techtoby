@@ -2,7 +2,8 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bloxburg Whiteboard</title>
@@ -1636,8 +1637,8 @@
             selectedStrokeIndices.clear();
         }
 
-        function clearBoard() {
-            if (!confirm('Clear the entire whiteboard?')) return;
+        async function clearBoard() {
+            if (!await confirm('Clear the entire whiteboard?')) return;
             elements.forEach(el => {
                 const dom = document.getElementById('wb-el-' + el.id);
                 if (dom) dom.remove();
@@ -1733,8 +1734,8 @@
             }
         }
 
-        function deleteBoard(name) {
-            if (!confirm('Delete whiteboard "' + name + '"?')) return;
+        async function deleteBoard(name) {
+            if (!await confirm('Delete whiteboard "' + name + '"?')) return;
             const boards = JSON.parse(localStorage.getItem('bbWhiteboards') || '{}');
             delete boards[name];
             localStorage.setItem('bbWhiteboards', JSON.stringify(boards));

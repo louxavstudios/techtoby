@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#d9d9d9">
@@ -413,7 +414,7 @@
     async function deleteBusiness(id,button){
         const business=businessById(id);
         if(!isBusinessOwner(business))return;
-        if(!confirm('Delete '+business.name+' from the Stock Market? It will be delisted and removed from GLHM if linked. Pending share requests will be cancelled. Existing settled share records and report history will be retained; any in-game obligations must be handled separately. Continue?'))return;
+        if(!await confirm('Delete '+business.name+' from the Stock Market? It will be delisted and removed from GLHM if linked. Pending share requests will be cancelled. Existing settled share records and report history will be retained; any in-game obligations must be handled separately. Continue?'))return;
         if(button)button.disabled=true;
         try{
             await mutateState(state=>archiveBusiness(state,id));
@@ -827,7 +828,7 @@
         if(!isAdmin()||String(business_id)===GI_LISTING_ID) return;
         const business=businessById(business_id);
         if(!business) return;
-        if(!confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to GLHM?':' from GLHM?'))) return;
+        if(!await confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to GLHM?':' from GLHM?'))) return;
         if(button) button.disabled=true;
         try{
             await mutateState(function(state){
@@ -1041,7 +1042,7 @@
     async function changeShareOrder(id,status){
         if(!requireAccount()||!['settled','cancelled'].includes(status))return;
         const existing=(marketState.shareOrders||[]).find(o=>o.id===id);
-        if(!confirm(status==='settled'?(existing&&ownOrder(existing)?'Confirm your own share allocation has been recorded in-game?':'Confirm that the in-game payment and share transfer have been completed?'):'Cancel this purchase request?'))return;
+        if(!await confirm(status==='settled'?(existing&&ownOrder(existing)?'Confirm your own share allocation has been recorded in-game?':'Confirm that the in-game payment and share transfer have been completed?'):'Cancel this purchase request?'))return;
         try{await mutateState(function(state){
             const order=(state.shareOrders||[]).find(o=>o.id===id);
             if(!order||order.status!=='pending')throw new Error('Request is no longer pending.');

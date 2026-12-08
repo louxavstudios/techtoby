@@ -270,11 +270,11 @@
                 if(state()?.token!==current.token)return;
                 const latest=state(),local=snapshot(),dirty=!same(local,latest.base||{});
                 if(save_error||dirty){
-                    if(!confirm('Some data could not be saved to the cloud. Keep an account-specific recovery copy on this device and log out?'))return;
+                    if(!await confirm('Some data could not be saved to the cloud. Keep an account-specific recovery copy on this device and log out?'))return;
                     preserveRecovery(current.account.id,{kind:'pending',base:latest.base||{},local});
                 }
                 try{await request('logout',{method:'POST',body:'{}'},current.token);}catch(error){if(![401,403].includes(error.status))revoke_error=error;}
-                if(revoke_error&&!confirm('The server could not revoke this session. Log out on this device anyway?'))return;
+                if(revoke_error&&!await confirm('The server could not revoke this session. Log out on this device anyway?'))return;
                 if(state()?.token!==current.token)return;
                 // Capture any new edits during revocation as well.
                 const final_data=snapshot();
@@ -662,9 +662,9 @@
             for(const account of accounts){
                 const row=document.createElement('div');row.className='AccountChoice';
                 const label=document.createElement('button');label.type='button';label.className='GTextBtn AccountChoiceLabel';label.textContent='@'+account.username+(String(account.id)===String(active)?' · Active':'');label.disabled=switch_busy||String(account.id)===String(active);
-                label.onclick=async()=>{if(!confirm('Switch accounts? Open apps will reload.'))return;switch_busy=true;drawAccounts();switch_status.textContent='Switching…';try{await switchAccount(account.id);}catch(error){switch_status.textContent=error.message+' Sign in again if the session expired.';}finally{switch_busy=false;drawAccounts();}};
+                label.onclick=async()=>{if(!await confirm('Switch accounts? Open apps will reload.'))return;switch_busy=true;drawAccounts();switch_status.textContent='Switching…';try{await switchAccount(account.id);}catch(error){switch_status.textContent=error.message+' Sign in again if the session expired.';}finally{switch_busy=false;drawAccounts();}};
                 row.append(label);
-                if(String(account.id)!==String(active)){const remove=document.createElement('button');remove.type='button';remove.className='GTextBtn danger';remove.textContent='Remove';remove.disabled=switch_busy;remove.onclick=async()=>{if(!confirm('Log out and remove this saved account from this device?'))return;switch_busy=true;drawAccounts();try{await removeSavedAccount(account.id);switch_status.textContent='Account removed.';}catch(error){switch_status.textContent=error.message;}finally{switch_busy=false;drawAccounts();}};row.append(remove);}
+                if(String(account.id)!==String(active)){const remove=document.createElement('button');remove.type='button';remove.className='GTextBtn danger';remove.textContent='Remove';remove.disabled=switch_busy;remove.onclick=async()=>{if(!await confirm('Log out and remove this saved account from this device?'))return;switch_busy=true;drawAccounts();try{await removeSavedAccount(account.id);switch_status.textContent='Account removed.';}catch(error){switch_status.textContent=error.message;}finally{switch_busy=false;drawAccounts();}};row.append(remove);}
                 choices.append(row);
             }
             host.querySelector('#accountAdd').disabled=host.querySelector('#accountSwitchClose').disabled=switch_busy;
@@ -731,8 +731,8 @@
             event.preventDefault();
             if (busy || dialog.classList.contains('closing')) return;
             const action = active_action;
-            if(state()?.token){if(!confirm('Add and switch to this account? Open apps will reload.'))return;}
-            else if (action === 'login' && Object.keys(snapshot()).length && !confirm('Restore this account’s cloud data on this device? Export any local data you want to keep first.')) return;
+            if(state()?.token){if(!await confirm('Add and switch to this account? Open apps will reload.'))return;}
+            else if (action === 'login' && Object.keys(snapshot()).length && !await confirm('Restore this account’s cloud data on this device? Export any local data you want to keep first.')) return;
             const username = host.querySelector(action === 'login' ? '#accountLoginUsername' : '#accountSignupUsername');
             const password = host.querySelector(action === 'login' ? '#accountLoginPassword' : '#accountSignupPassword');
             busy = true;

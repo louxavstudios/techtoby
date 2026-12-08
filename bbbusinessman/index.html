@@ -2,7 +2,8 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bloxburg Business Manager</title>
@@ -5229,10 +5230,10 @@
             return shuffled[0] + Math.floor(Math.random() * 99);
         }
 
-        function renameProfile(id) {
+        async function renameProfile(id) {
             const profile = profiles.find(p => p.id === id);
             if (!profile || profile.type === 'local') return; // Settings profiles are managed in Settings
-            const name = prompt('Rename profile:', profile.name);
+            const name = await prompt('Rename profile:', profile.name);
             if (!name || !name.trim()) return;
             profile.name = name.trim();
             saveProfiles();
@@ -5240,10 +5241,10 @@
             renderProfilePanel();
         }
 
-        function deleteProfile(id) {
+        async function deleteProfile(id) {
             const profile = profiles.find(p => p.id === id);
             if (!profile || profile.type === 'local') return; // Settings profiles are managed in Settings
-            if (!confirm('Delete profile "' + profile.name + '"? All data will be lost.')) return;
+            if (!await confirm('Delete profile "' + profile.name + '"? All data will be lost.')) return;
 
             localStorage.removeItem('bbProfileData_' + id);
             profiles = profiles.filter(p => p.id !== id);
@@ -5392,7 +5393,7 @@
             const profile = profiles.find(p => p.id === id);
             if (!profile) return;
             const msg = profile.isOwner ? 'Delete this shared session? All collaborators will lose access.' : 'Leave this shared session?';
-            if (!confirm(msg)) return;
+            if (!await confirm(msg)) return;
 
             if (profile.isOwner && profile.sessionId) {
                 // Delete from cloud
@@ -5468,8 +5469,8 @@
             document.body.appendChild(overlay);
         }
 
-        function executeMerge(localId, sharedId) {
-            if (!confirm('Copy all data from the local profile into the shared profile? The shared profile\'s current data will be overwritten.')) return;
+        async function executeMerge(localId, sharedId) {
+            if (!await confirm('Copy all data from the local profile into the shared profile? The shared profile\'s current data will be overwritten.')) return;
             const localData = loadProfileData(localId);
             // Save local data to the shared profile
             localStorage.setItem('bbProfileData_' + sharedId, JSON.stringify(localData));
@@ -5603,7 +5604,7 @@
             const profileId = document.getElementById('sharedSettingsModal').dataset.profileId;
             const profile = profiles.find(p => p.id === profileId);
             if (!profile || !profile.sessionId) return;
-            if (!confirm('Kick all collaborators?')) return;
+            if (!await confirm('Kick all collaborators?')) return;
 
             try {
                 const resp = await apiFetch(`${API_BASE}/db?${DB_PARAMS}&key=${profile.sessionId}`);
@@ -5651,7 +5652,7 @@
             const profile = profiles.find(p => p.id === profileId);
             if (!profile || !profile.sessionId) return;
 
-            const keepMembers = confirm('Keep current collaborators?');
+            const keepMembers = await confirm('Keep current collaborators?');
             const newCode = await generateUniqueCode();
             if (!newCode) return alert('Could not generate a new code.');
 
@@ -7751,12 +7752,12 @@
             renderStaffGrid();
         }
 
-        function savePreset() {
+        async function savePreset() {
             const nameInput = document.getElementById('presetNameInput');
             const name = nameInput.value.trim();
             if (!name) { nameInput.focus(); return; }
             const presets = JSON.parse(localStorage.getItem('bbBusinessPresets') || '{}');
-            if (presets[name] && !confirm('A preset named "' + name + '" already exists. Overwrite?')) return;
+            if (presets[name] && !await confirm('A preset named "' + name + '" already exists. Overwrite?')) return;
             presets[name] = getAppState();
             localStorage.setItem('bbBusinessPresets', JSON.stringify(presets));
             nameInput.value = '';
@@ -7792,8 +7793,8 @@
                 overwriteBtn.style.cssText = 'padding: 6px; background: rgba(59, 130, 246, 0.2); border-color: rgba(59, 130, 246, 0.4); color: #3b82f6;';
                 overwriteBtn.title = 'Overwrite with Current';
                 overwriteBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 16px;">save</span>';
-                overwriteBtn.onclick = () => {
-                    if (confirm('Overwrite "' + name + '" with current settings?')) {
+                overwriteBtn.onclick = async () => {
+                    if (await confirm('Overwrite "' + name + '" with current settings?')) {
                         presets[name] = getAppState();
                         localStorage.setItem('bbBusinessPresets', JSON.stringify(presets));
                         renderPresetsList();
@@ -7818,8 +7819,8 @@
                 delBtn.style.cssText = 'padding: 6px; background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.4); color: #ef4444;';
                 delBtn.title = 'Delete Preset';
                 delBtn.innerHTML = '<span class="material-symbols-outlined" style="font-size: 16px;">delete</span>';
-                delBtn.onclick = () => {
-                    if (confirm('Delete preset "' + name + '"?')) {
+                delBtn.onclick = async () => {
+                    if (await confirm('Delete preset "' + name + '"?')) {
                         delete presets[name];
                         localStorage.setItem('bbBusinessPresets', JSON.stringify(presets));
                         renderPresetsList();
@@ -7874,9 +7875,9 @@
             openBusinessEdit(businessLabels.length - 1);
         }
 
-        function removeBusinessLabel(id) {
+        async function removeBusinessLabel(id) {
             const biz = businessLabels.find(label => String(label.id) === String(id));
-            if (!biz || !confirm('Delete "' + (biz.name || 'this business') + '"? Staff assigned to it will become unassigned.')) return;
+            if (!biz || !await confirm('Delete "' + (biz.name || 'this business') + '"? Staff assigned to it will become unassigned.')) return;
             const tombstones = parseSyncJson(localStorage.getItem('bbBusinessTombstones'), {});
             tombstones[String(id)] = Date.now();
             localStorage.setItem('bbBusinessTombstones', JSON.stringify(tombstones));
@@ -8632,8 +8633,8 @@
             renderHoursRecordGrid();
         }
 
-        function removeWorkdayRecord(id) {
-            if (!confirm('Delete this workday record?')) return;
+        async function removeWorkdayRecord(id) {
+            if (!await confirm('Delete this workday record?')) return;
             workdayRecords = workdayRecords.filter(r => r.id !== id);
             saveWorkdayRecords();
             if (activeWorkdayId === id) closeHoursDetail();
@@ -8828,8 +8829,8 @@
             localStorage.setItem('bbFinanceRecords', JSON.stringify(financeRecords));
         }
 
-        function removeFinanceRecord(id) {
-            if (!confirm('Delete this record?')) return;
+        async function removeFinanceRecord(id) {
+            if (!await confirm('Delete this record?')) return;
             financeRecords = financeRecords.filter(record => record.id !== id);
             saveFinanceRecords();
             renderSimpleFinanceGrid();
@@ -9233,8 +9234,8 @@
             syncPartnershipChangesNow();
         }
 
-        function removePartnership(index) {
-            if (!confirm('Delete this partner?')) return;
+        async function removePartnership(index) {
+            if (!await confirm('Delete this partner?')) return;
             const partner = partnerships[index];
             if (!partner) return;
             const id = partner.id;
@@ -9827,8 +9828,8 @@
             }
         }
 
-        function deleteItem(idx) {
-            if (!confirm('Delete "' + inventoryItems[idx].name + '"?')) return;
+        async function deleteItem(idx) {
+            if (!await confirm('Delete "' + inventoryItems[idx].name + '"?')) return;
             const itemId = inventoryItems[idx].id;
             inventoryItems.splice(idx, 1);
             // Remove from inventories
@@ -9883,24 +9884,24 @@
             grid.innerHTML = html;
         }
 
-        function createStock() {
-            const name = prompt('Inventory name (e.g. "Golhem Markets Bobba Shop"):');
+        async function createStock() {
+            const name = await prompt('Inventory name (e.g. "Golhem Markets Bobba Shop"):');
             if (!name || !name.trim()) return;
             inventories.push({ id: Date.now(), name: name.trim(), items: [] });
             saveInventories();
             renderStocksGrid();
         }
 
-        function editStock(idx) {
-            const name = prompt('Rename inventory:', inventories[idx].name);
+        async function editStock(idx) {
+            const name = await prompt('Rename inventory:', inventories[idx].name);
             if (!name || !name.trim()) return;
             inventories[idx].name = name.trim();
             saveInventories();
             renderStocksGrid();
         }
 
-        function deleteStock(idx) {
-            if (!confirm('Delete inventory "' + inventories[idx].name + '"?')) return;
+        async function deleteStock(idx) {
+            if (!await confirm('Delete inventory "' + inventories[idx].name + '"?')) return;
             inventories.splice(idx, 1);
             saveInventories();
             renderStocksGrid();
@@ -10349,8 +10350,8 @@
             closeModal('createOrder');
         }
 
-        function deleteOrder(idx) {
-            if (!confirm('Delete Order #' + orders[idx].id + '?')) return;
+        async function deleteOrder(idx) {
+            if (!await confirm('Delete Order #' + orders[idx].id + '?')) return;
             orders.splice(idx, 1);
             saveOrders();
             renderOrderGrid();
@@ -10867,7 +10868,7 @@
                     '<div class="FinanceDataTags"><span>'+escapeHtml(data.business)+'</span><span>'+escapeHtml(data.lapse)+'</span><span>'+escapeHtml(data.type)+'</span>'+(data.subtype?'<span>'+escapeHtml(data.subtype)+'</span>':'')+'</div>'+
                     '<div class="RecordCardMeta">'+escapeHtml(record.date||'')+'</div>'+
                     '<div class="FinanceAmount '+data.type+'">'+(data.type==='income'?'+':'-')+'$'+data.amount.toLocaleString()+'</div>';
-                card.querySelector('button').onclick=()=>{ removeFinanceRecord(record.id); renderSimpleFinanceGrid(); };
+                card.querySelector('button').onclick=async()=>{ await removeFinanceRecord(record.id); renderSimpleFinanceGrid(); };
                 grid.appendChild(card);
             });
             if (!sorted.length) {

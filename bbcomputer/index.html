@@ -2,7 +2,8 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Desktop Creator</title>
@@ -1728,8 +1729,8 @@
                     presetsModal.classList.remove('show');
                 });
 
-                overwriteBtn.addEventListener('click', () => {
-                    if (confirm(`Overwrite preset "${name}" with your current desktop layout?`)) {
+                overwriteBtn.addEventListener('click', async () => {
+                    if (await confirm(`Overwrite preset "${name}" with your current desktop layout?`)) {
                         presets[name] = getAppState();
                         localStorage.setItem('desktopPresets', JSON.stringify(presets));
                         renderPresetsList();
@@ -1745,8 +1746,8 @@
                     exportNameModal.classList.add('show');
                 });
 
-                delBtn.addEventListener('click', () => {
-                    if (confirm(`Delete preset "${name}"?`)) {
+                delBtn.addEventListener('click', async () => {
+                    if (await confirm(`Delete preset "${name}"?`)) {
                         delete presets[name];
                         localStorage.setItem('desktopPresets', JSON.stringify(presets));
                         renderPresetsList();
@@ -1757,7 +1758,7 @@
             });
         }
 
-        savePresetBtn.addEventListener('click', () => {
+        savePresetBtn.addEventListener('click', async () => {
             const name = presetNameInput.value.trim();
             if (!name) {
                 alert('Please enter a preset name');
@@ -1766,7 +1767,7 @@
 
             const presets = JSON.parse(localStorage.getItem('desktopPresets') || '{}');
             if (presets[name]) {
-                if (!confirm(`A preset named "${name}" already exists. Do you want to overwrite it?`)) {
+                if (!await confirm(`A preset named "${name}" already exists. Do you want to overwrite it?`)) {
                     return;
                 }
             }
@@ -1787,14 +1788,14 @@
             if (e.target.files && e.target.files[0]) {
                 const file = e.target.files[0];
                 const reader = new FileReader();
-                reader.onload = (event) => {
+                reader.onload = async (event) => {
                     try {
                         const importedData = JSON.parse(event.target.result);
 
                         // Fallback name logic if you want to allow them to rename on import,
                         // for now we'll just use the file name without extension
                         const baseName = file.name.replace('.json', '');
-                        let importName = prompt("Enter a name for this imported preset:", baseName);
+                        let importName = await prompt("Enter a name for this imported preset:", baseName);
 
                         if (!importName) return; // cancelled
                         importName = importName.trim();
@@ -1802,7 +1803,7 @@
                         const presets = JSON.parse(localStorage.getItem('desktopPresets') || '{}');
 
                         if (presets[importName]) {
-                            if (!confirm(`A preset named "${importName}" already exists. Overwrite?`)) {
+                            if (!await confirm(`A preset named "${importName}" already exists. Overwrite?`)) {
                                 return;
                             }
                         }
@@ -1909,8 +1910,8 @@
         function travelHistory(delta){clearTimeout(history_timer);rememberDesign();const index=history_index+delta;if(index<0||index>=history.length)return;restoring=true;try{loadAppState(JSON.parse(history[index]));history_index=index;historyButtons();designNotice(delta<0?'Change undone.':'Change restored.');}finally{restoring=false;}}
         undo_btn.onclick=()=>travelHistory(-1);redo_btn.onclick=()=>travelHistory(1);
         sidebar.addEventListener('input',queueHistory);sidebar.addEventListener('change',queueHistory);sidebar.addEventListener('click',queueHistory);document.addEventListener('mouseup',queueHistory);document.addEventListener('dragend',queueHistory);presetsModal.addEventListener('click',queueHistory);
-        function starterLayout(kind){
-            if(!confirm('Replace the current desktop layout? You can undo this change.'))return;
+        async function starterLayout(kind){
+            if(!await confirm('Replace the current desktop layout? You can undo this change.'))return;
             rememberDesign();
             const apps=presetAssets['Icons (Copy to Desktop/Taskbar)'],wallpapers=presetAssets.Wallpapers;
             const names=kind==='work'?['Explorer','MS Edge','Word','Excel','PowerPoint']:kind==='gaming'?['Roblox','Roblox Studio','MS Edge']:[];

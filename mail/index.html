@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="../data/dialogs.js?v=2.3"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mail · Techtoby</title>
 <link rel="icon" href="https://cdn.dummtoby.network/dump/mail.webp">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
-<script src="../account.js?v=2.0"></script>
+<script src="../account.js?v=2.3"></script>
 <style>
 :root{--bg:#e7e8eb;--surface:#f7f8fa;--border:#d5d9e0;--ink:#20242c;--muted:#667080;--accent:#354b83}*{box-sizing:border-box}html,body{margin:0;height:100%;overscroll-behavior:none;background:var(--bg);color:var(--ink);font:13px Roboto,Arial,sans-serif}body{display:flex;flex-direction:column;overflow:hidden;padding:10px;gap:8px}button,input,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}[hidden]{display:none!important}.material-symbols-outlined{font-size:19px;line-height:1}.Btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:7px 10px;min-height:34px;border:1px solid #cdd2da;border-radius:7px;background:white;color:var(--ink);font-weight:500;text-decoration:none;white-space:nowrap}.Btn:hover{background:#e9edf4}.Btn.primary{background:var(--accent);border-color:var(--accent);color:white}.Btn.danger{color:#a32c34}.Btn:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid #6079ad;outline-offset:2px}.Topbar,.Folders,.Workspace{border:1px solid var(--border);background:var(--surface);border-radius:10px}.Topbar{display:flex;align-items:center;gap:9px;padding:8px 11px;flex:none}.BrandIcon{width:32px;height:32px;object-fit:contain}.Brand{font-size:16px;font-weight:700}.Identity{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.Spacer{flex:1}.Layout{display:grid;grid-template-columns:180px minmax(0,1fr);gap:8px;flex:1;min-height:0}.Folders{padding:9px;display:flex;flex-direction:column;gap:5px;min-height:0}.Folder{display:flex;align-items:center;gap:8px;border:0;border-radius:6px;background:transparent;color:#495463;font-size:12px;padding:10px;text-align:left}.Folder.active{background:#e3e9f4;color:var(--accent);font-weight:600}.Folder .Count{margin-left:auto;font-weight:600;font-variant-numeric:tabular-nums}.Folders .Btn.primary{margin-bottom:7px}.Workspace{display:grid;grid-template-columns:minmax(250px,340px) minmax(0,1fr);min-width:0;min-height:0;overflow:hidden}.ListPane,.ReadingPane{display:flex;flex-direction:column;min-width:0;min-height:0}.ListPane{border-right:1px solid var(--border)}.ListToolbar{padding:10px;display:flex;gap:6px;border-bottom:1px solid var(--border);align-items:center}.Search{min-width:0;width:100%;border:1px solid #cdd2da;border-radius:6px;background:white;padding:8px}.ListHeader{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;color:var(--muted);font-size:11px;border-bottom:1px solid var(--border)}.MessageList,.ReadingBody{overflow:auto;overscroll-behavior:none;flex:1;min-height:0}.Message{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #e1e4e9;background:transparent;padding:10px;min-height:70px;color:var(--ink)}.Message:hover,.Message.selected{background:#e9edf4}.Message.unread{background:#edf1fa;border-left:3px solid var(--accent);padding-left:7px}.MessageTop{display:flex;align-items:center;gap:5px}.Sender{font-size:12px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.Time{margin-left:auto;white-space:nowrap;font-size:10px;color:var(--muted)}.Subject{margin:4px 0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.unread .Subject{font-weight:700}.Preview{font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.Dot{width:7px;height:7px;background:var(--accent);border-radius:50%;flex:none}.Empty{padding:30px 12px;text-align:center;color:var(--muted);line-height:1.6}.ReadingBody{padding:16px;background:#fff}.ReadingBody h1{font-size:20px;margin:0 0 15px;overflow-wrap:anywhere}.ReaderMeta{display:grid;gap:6px;font-size:12px;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--border);overflow-wrap:anywhere}.ReaderMeta strong{color:var(--ink)}.ReaderActions{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}.MessageText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;font-size:14px}.Status{font-size:11px;color:var(--muted);min-height:14px}.Toast{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);padding:9px 14px;background:#263345;color:white;border-radius:8px;z-index:30;font-size:12px}.Overlay{position:fixed;inset:0;background:#1e263849;display:grid;place-items:center;padding:12px;z-index:20}.Compose{width:min(640px,100%);max-height:92dvh;overflow:auto;overscroll-behavior:none;border-radius:12px;background:var(--surface);padding:14px;border:1px solid var(--border);box-shadow:0 12px 40px #202a4033;animation:ZoomIn .18s ease-out}.ComposeHeader{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:16px;font-weight:600}.Field{display:grid;gap:4px;margin-bottom:9px}.Field label{font-size:11px;font-weight:600;color:#46515e}.Field input,.Field textarea{border:1px solid #cdd2da;border-radius:6px;padding:9px;background:white;width:100%;min-width:0}.Field textarea{resize:vertical;min-height:190px;line-height:1.5}.ComposeActions{display:flex;justify-content:flex-end;gap:6px}.Hint{color:var(--muted);font-size:11px;line-height:1.5}.Guest{border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:30px;text-align:center}.MobileBack{display:none}@keyframes ZoomIn{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
 @media(max-width:850px){.Layout{grid-template-columns:138px minmax(0,1fr)}.Workspace{grid-template-columns:minmax(190px,280px) minmax(0,1fr)}}
@@ -198,7 +199,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
     }
     async function update(action){
         const id=selected?.id;if(!id)return;
-        if(action==='purge'&&!confirm('Permanently delete this copy of the email?'))return;
+        if(action==='purge'&&!await confirm('Permanently delete this copy of the email?'))return;
         try{await post('update',{id,action});
             if(selected?.id===id){if(action==='read'||action==='unread'){selected.read=action==='read';renderReader();}else closeReader();}
             await loadList();refreshSummary();
@@ -340,9 +341,9 @@ html.ttc-embedded .MailSystemNav{display:none!important}
         const quote='\n\n'+(mode==='forward'?'---------- Forwarded message ----------':'---------- Original message ----------')+'\nFrom: '+m.from+'\nTo: '+m.to.join(', ')+(m.cc.length?'\nCc: '+m.cc.join(', '):'')+'\nDate: '+date(m.created)+'\nSubject: '+m.subject+'\n\n'+m.body;
         openCompose({to,cc,subject,body:quote.slice(0,20000),attachments:mode==='forward'?m.attachments:[]});
     }
-    function closeCompose(force=false){
+    async function closeCompose(force=false){
         if((sending||selecting_pictures)&&!force)return;
-        if(!force&&(pictures.length||['to','cc','subject','body'].some(id=>$(id).value.trim()))&&!confirm('Discard this unsent message?'))return;
+        if(!force&&(pictures.length||['to','cc','subject','body'].some(id=>$(id).value.trim()))&&!await confirm('Discard this unsent message?'))return;
         closeRecipientSuggestions();if(compose_fields.contains(document.activeElement))document.activeElement.blur();compose_overlay.hidden=true;cancelAnimationFrame(compose_viewport_frame);clearPictures();
     }
     $('compose-form').onsubmit=async event=>{
@@ -357,7 +358,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
         try{
             const attachments=await uploadPictures();$('compose-status').textContent='Sending…';
             await post('send',{requestId:request_id,to,cc,subject:$('subject').value,body,attachments});
-            closeCompose(true);toast('Message sent.');setFolder('sent');refreshSummary();
+            await closeCompose(true);toast('Message sent.');setFolder('sent');refreshSummary();
         }catch(error){$('compose-status').textContent=error.message;}
         finally{sending=false;renderPictures();}
     };
@@ -382,7 +383,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
     document.querySelectorAll('[data-folder]').forEach(b=>b.onclick=()=>setFolder(b.dataset.folder));
     $('alerts').onclick=async()=>{
         const mail=window.TechtobyMail;if(!mail){toast('Notifications are still loading. Try again.');return;}
-        if(mail.soundEnabled()&&confirm('Sound is enabled. Turn it off?')){mail.disableSound();toast('Mail sound disabled. Browser notification permissions are managed in your browser.');return;}
+        if(mail.soundEnabled()&&await confirm('Sound is enabled. Turn it off?')){mail.disableSound();toast('Mail sound disabled. Browser notification permissions are managed in your browser.');return;}
         const result=await mail.enableAlerts();
         toast('Sound '+(result.sound?'enabled':'blocked by browser')+' · Browser notifications: '+result.permission);
     };

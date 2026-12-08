@@ -3,7 +3,8 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=2.0"></script>
+    <script src="../data/dialogs.js?v=2.3"></script>
+    <script src="../account.js?v=2.3"></script>
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -1492,7 +1493,7 @@
       }
       const trees = readSavedTrees();
       const existingIndex = trees.findIndex(tree => tree.name.toLocaleLowerCase() === name.toLocaleLowerCase());
-      if (existingIndex !== -1 && !confirm(`Overwrite family tree "${trees[existingIndex].name}"?`)) return;
+      if (existingIndex !== -1 && !await confirm(`Overwrite family tree "${trees[existingIndex].name}"?`)) return;
       const savedTree = { name, updatedAt: new Date().toISOString(), tree: collectTreeData() };
       if (existingIndex === -1) trees.push(savedTree);
       else trees[existingIndex] = savedTree;
@@ -1505,7 +1506,7 @@
       saveTreeBtn.disabled = false;
     }
     async function overwriteSavedTree(name) {
-      if (!confirm(`Overwrite family tree "${name}" with the tree currently in the editor?`)) return;
+      if (!await confirm(`Overwrite family tree "${name}" with the tree currently in the editor?`)) return;
       const trees = readSavedTrees();
       const treeIndex = trees.findIndex(tree => tree.name === name);
       if (treeIndex === -1) {
@@ -1527,7 +1528,7 @@
       downloadJSON(savedTree.tree, `${safeName || 'family_tree'}.json`);
     }
     async function deleteSavedTree(name) {
-      if (!confirm(`Delete family tree "${name}"?`)) return;
+      if (!await confirm(`Delete family tree "${name}"?`)) return;
       const trees = readSavedTrees().filter(tree => tree.name !== name);
       writeSavedTrees(trees);
       renderSavedTrees();
