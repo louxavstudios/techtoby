@@ -8,8 +8,21 @@
     let status = 'Guest — data is saved on this device';
     const state = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
     const persist = value => nativeSet.call(localStorage, KEY, JSON.stringify({
-        token:value.token, account:value.account, base:value.base || {}, revision:value.revision
+        token:value.token, account:value.account, base:value.base || {}, revision:value.revision,
+        activation:value.activation ?? (state()?.token===value.token?state()?.activation:null) ?? null
     }));
+    const vault_key='__ttcAccountSessions';
+    const page_token=state()?.token||null,page_activation=state()?.activation||null;
+    let switching=false;
+    function pageIsCurrent(){const active=state();return (active?.token||null)===page_token&&(active?.activation||null)===page_activation;}
+    function savedAccounts(){
+        try{const items=JSON.parse(localStorage.getItem(vault_key)||'[]');return Array.isArray(items)?items.filter(x=>x?.account?.id&&typeof x.token==='string'):[];}catch{return [];}
+    }
+    function saveAccounts(items){nativeSet.call(localStorage,vault_key,JSON.stringify(items.map(x=>({token:x.token,account:x.account}))));}
+    function rememberAccount(value){if(!value?.token||!value.account?.id)return;saveAccounts([...savedAccounts().filter(x=>String(x.account.id)!==String(value.account.id)),{token:value.token,account:value.account}]);}
+    function forgetAccount(id){saveAccounts(savedAccounts().filter(x=>String(x.account.id)!==String(id)));}
+    function accountChoices(){const current=state();return [...savedAccounts().filter(x=>String(x.account.id)!==String(current?.account?.id)),...(current?.token?[current]:[])].map(x=>x.account);}
+    function reloadAccountPage(){try{if(window.parent!==window&&window.frameElement?.classList.contains('WinFrame')){window.parent.location.reload();return;}}catch{}location.reload();}
     function migrateLegacyProfiles() {
         const legacyKeys = Object.keys(localStorage).filter(key => key === 'ttcProfiles' || key === 'ttcActiveProfile' || key.startsWith('ttcData_'));
         if (!legacyKeys.length) return;
@@ -54,7 +67,7 @@
     async function request(action, options = {}, token = state()?.token) {
         let response;
         try {
-            response = await fetch(API + action, { ...options, headers: { ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers }, signal: AbortSignal.timeout(15000) });
+            response = await fetch(API + action, { ...options, headers: { ...(typeof options.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: 'Bearer ' + token } : {}), ...options.headers }, signal: options.signal || AbortSignal.timeout(15000) });
         } catch { throw new Error('Cannot reach the account API. Check your connection and that this site origin is allowed by the API.'); }
         const result = await response.json().catch(() => ({ error: 'The account API returned an invalid response' }));
         if (!response.ok) throw Object.assign(new Error(result.error || 'Account request failed'), { status: response.status });
@@ -90,13 +103,13 @@
     }
     const shell_keys = new Set(['ttcDesktopHiddenApps','ttcDesktopShortcutOrder','ttcDesktopShortcutPositions','placeAnywhere','ttcWallpaper','techtobyLastOpenedApp','ttcGuideDismissedV2_desktop','ttcGuideDismissedV2_mobile']);
     function reloadWhenIdle(){
-        if(!pending_reload||signing_out||editingNow()||document.hidden)return;
+        if(!pending_reload||signing_out||switching||!pageIsCurrent()||editingNow()||document.hidden)return;
         pending_reload=false;
         if(document.documentElement.classList.contains('desktop-home')) { window.dispatchEvent(new Event('techtoby-shell-refresh')); return; }
         if(!/\/mail\/(?:index\.html)?$/.test(location.pathname))location.reload();
     }
     function schedule(){
-        if(!state()?.token||signing_out)return;
+        if(!state()?.token||signing_out||switching||!pageIsCurrent())return;
         clearTimeout(timer);
         timer=setTimeout(()=>sync().catch(()=>{}),1200);
     }
@@ -137,14 +150,14 @@
         throw Object.assign(new Error('Cloud data is busy. Will retry automatically.'),{status:409});
     }
     async function sync(discard=false){
-        if(signing_out)return;
+        if(signing_out||switching||!pageIsCurrent())return;
         if(running){
             if(!discard)return running;
             try{await running;}catch{}
         }
         const work=locked(async()=>{
             const current=state();
-            if(!current?.token||signing_out)return;
+            if(!current?.token||signing_out||switching||!pageIsCurrent())return;
             await reconcile(current,discard);
         });
         running=work;
@@ -159,49 +172,98 @@
     }
     Storage.prototype.setItem = function (key, value) {
         const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount');
+        if(tracked&&!pageIsCurrent())return;
         const previous=tracked?this.getItem(key):null;
         nativeSet.call(this,key,value);
         if(tracked&&previous!==this.getItem(key))schedule();
     };
     Storage.prototype.removeItem = function (key) {
         const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount')&&this.getItem(key)!==null;
+        if(this===localStorage&&!String(key).startsWith('__ttcAccount')&&!pageIsCurrent())return;
         nativeRemove.call(this,key);
         if(tracked)schedule();
     };
     const nativeClear = Storage.prototype.clear;
     Storage.prototype.clear = function () {
         if (this !== localStorage) return nativeClear.call(this);
+        if(!pageIsCurrent())return;
         apply({});
         schedule();
     };
     async function refresh(discard=false){return sync(discard);}
-    async function authenticate(action,username,password){
-        const data=snapshot();
-        const result=await request(action,{method:'POST',body:JSON.stringify({username,password,...(action==='register'?{data}:{})})},null);
-        if(!validData(result.data)||!result.token||!result.account||typeof result.revision!=='string')throw new Error('Invalid account response');
-        // Recover any unsaved edits kept by an offline or failed logout for this account only.
-        const records=recoveryRecords(result.account.id);
+    function restoreFor(result){
         let restored=result.data;
-        for(const record of records.filter(r=>r.kind==='pending'&&validData(r.local)&&validData(r.base))){
+        for(const record of recoveryRecords(result.account.id).filter(r=>r.kind==='pending'&&validData(r.local)&&validData(r.base))){
             const recovery=mergeData(record.base,record.local,restored);
             if(Object.keys(recovery.conflicts).length)preserveRecovery(result.account.id,{kind:'conflict',values:recovery.conflicts});
             restored=recovery.merged;
         }
-        apply(restored);
-        persist({token:result.token,account:result.account,base:result.data,revision:result.revision});
+        return restored;
+    }
+    async function changeAccount(load){
+        if(switching||signing_out||!pageIsCurrent())throw Error('An account change is already in progress. Refresh and try again.');
+        switching=true;clearTimeout(timer);
         try{
-            if(!same(snapshot(),result.data))await sync();
-            // Only clear pending recovery records after the restored values have been saved.
-            nativeSet.call(localStorage,recoveryKey(result.account.id),JSON.stringify(recoveryRecords(result.account.id).filter(r=>r.kind!=='pending')));
-        }catch(error){notify('Signed in. Recovered local edits will sync automatically: '+error.message);}
-        location.reload();
+            if(running)try{await running;}catch{}
+            await locked(async()=>{
+                if(!pageIsCurrent())throw Error('Account changed in another tab');
+                const current=state();
+                const result=await load(current);
+                if(!pageIsCurrent())throw Error('Account changed in another tab');
+                if(!validData(result.data)||!result.token||!result.account||typeof result.revision!=='string')throw Error('Invalid account response');
+                if(current?.token){
+                    try{await reconcile(current);}catch{}
+                    if(!pageIsCurrent())throw Error('Account changed in another tab');
+                    const latest=state(),local=snapshot();
+                    if(!same(local,latest.base||{}))preserveRecovery(current.account.id,{kind:'pending',base:latest.base||{},local});
+                    rememberAccount(latest);
+                    // Re-read the target if signing in again to the same account, after outgoing sync.
+                    if(String(current.account.id)===String(result.account.id)){
+                        const fresh=await request('me',{},result.token);Object.assign(result,fresh);
+                        if(!pageIsCurrent())throw Error('Account changed in another tab');
+                        const latest=state(),local=snapshot();if(!same(local,latest.base||{}))preserveRecovery(current.account.id,{kind:'pending',base:latest.base||{},local});
+                    }
+                }
+                const previous=state(),previous_data=snapshot(),previous_vault=localStorage.getItem(vault_key);
+                const restored=restoreFor(result);
+                try{
+                    rememberAccount(result);
+                    persist({token:result.token,account:result.account,base:result.data,revision:result.revision,activation:crypto.randomUUID()});
+                    apply(restored);
+                }catch(error){
+                    if(previous)persist(previous);else nativeRemove.call(localStorage,KEY);
+                    apply(previous_data);
+                    if(previous_vault===null)nativeRemove.call(localStorage,vault_key);else nativeSet.call(localStorage,vault_key,previous_vault);
+                    throw error;
+                }
+                try{
+                    if(!same(restored,result.data))await reconcile(state());
+                    nativeSet.call(localStorage,recoveryKey(result.account.id),JSON.stringify(recoveryRecords(result.account.id).filter(r=>r.kind!=='pending')));
+                }catch(error){notify('Signed in. Recovered local edits will sync automatically: '+error.message);}
+                reloadAccountPage();
+            });
+        }finally{switching=false;if(pageIsCurrent())schedule();}
+    }
+    async function authenticate(action,username,password){
+        return changeAccount(current=>request(action,{method:'POST',body:JSON.stringify({username,password,...(action==='register'?{data:current?.token?{}:snapshot()}:{})})},null));
+    }
+    async function switchAccount(id){
+        const target=savedAccounts().find(x=>String(x.account.id)===String(id));
+        if(!target)throw Error('Sign in to this account again.');
+        if(String(state()?.account?.id)===String(id))return;
+        return changeAccount(async()=>{const result=await request('me',{},target.token);return {...result,token:target.token};});
+    }
+    async function removeSavedAccount(id){
+        if(String(state()?.account?.id)===String(id))return logout();
+        await locked(async()=>{if(!pageIsCurrent()||String(state()?.account?.id)===String(id))throw Error('Account changed. Refresh and try again.');const target=savedAccounts().find(x=>String(x.account.id)===String(id));if(!target)return;try{await request('logout',{method:'POST',body:'{}'},target.token);}catch(error){if(![401,403].includes(error.status))throw error;}forgetAccount(id);});
     }
     async function logout(){
-        if(signing_out)return;
+        if(signing_out||switching||!pageIsCurrent())return;
         signing_out=true;clearTimeout(timer);
         try{
             if(running)try{await running;}catch{}
             await locked(async()=>{
+                if(!pageIsCurrent())return;
                 const current=state();if(!current?.token)return;
                 let save_error=null, revoke_error=null;
                 try{await reconcile(current);}catch(error){save_error=error;}
@@ -211,16 +273,17 @@
                     if(!confirm('Some data could not be saved to the cloud. Keep an account-specific recovery copy on this device and log out?'))return;
                     preserveRecovery(current.account.id,{kind:'pending',base:latest.base||{},local});
                 }
-                try{await request('logout',{method:'POST',body:'{}'},current.token);}catch(error){if(error.status!==401)revoke_error=error;}
+                try{await request('logout',{method:'POST',body:'{}'},current.token);}catch(error){if(![401,403].includes(error.status))revoke_error=error;}
                 if(revoke_error&&!confirm('The server could not revoke this session. Log out on this device anyway?'))return;
                 if(state()?.token!==current.token)return;
                 // Capture any new edits during revocation as well.
                 const final_data=snapshot();
                 if(!same(final_data,local)&&!same(final_data,state()?.base||{}))preserveRecovery(current.account.id,{kind:'pending',base:state()?.base||{},local:final_data});
+                forgetAccount(current.account.id);
                 nativeRemove.call(localStorage,KEY);
                 apply({});
                 pending_reload=false;
-                location.reload();
+                reloadAccountPage();
             });
         }finally{signing_out=false;if(state()?.token)schedule();}
     }
@@ -434,13 +497,19 @@
                 </div>
                 <div class="AccountFooter">
                     <div class="AccountSyncInfo"><span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span><div><strong>Automatic sync</strong><p class="AccountStatus" data-account-status role="status" aria-live="polite"></p></div></div>
-                    <button type="button" class="GTextBtn danger" id="accountLogout"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out</button>
+                    <div class="AccountActions"><button type="button" class="GTextBtn" id="accountSwitch"><span class="material-symbols-outlined" aria-hidden="true">switch_account</span>Switch account</button><button type="button" class="GTextBtn danger" id="accountLogout"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out</button></div>
                 </div>
             </div>
             <div class="AccountGuest" id="accountGuest" hidden>
                 <div class="AccountGuestInfo"><span class="AccountAvatarFallback material-symbols-outlined" aria-hidden="true">person</span><div><h2>Techtoby Account</h2><p>Sync your apps across devices and access Mail.</p></div></div>
-                <div class="AccountActions"><button type="button" class="GTextBtn primary" id="accountOpenLogin">Log in</button><button type="button" class="GTextBtn" id="accountOpenSignup">Sign up</button></div>
+                <div class="AccountActions"><button type="button" class="GTextBtn" id="accountGuestSwitch" hidden>Switch account</button><button type="button" class="GTextBtn primary" id="accountOpenLogin">Log in</button><button type="button" class="GTextBtn" id="accountOpenSignup">Sign up</button></div>
             </div>
+            <dialog id="accountSwitchDialog" class="AccountDialog" aria-labelledby="accountSwitchTitle">
+                <div class="AccountDialogHeader"><h2 id="accountSwitchTitle">Switch account</h2><p>Choose an account saved on this device. Open apps will reload.</p></div>
+                <div id="accountChoices" class="AccountChoices"></div>
+                <p id="accountSwitchStatus" class="AccountStatus" role="status"></p>
+                <div class="AccountActions"><button type="button" class="GTextBtn primary" id="accountAdd">Add account</button><button type="button" class="GTextBtn" id="accountSwitchClose">Cancel</button></div>
+            </dialog>
             <dialog id="accountDialog" class="AccountDialog" aria-labelledby="accountDialogTitle">
                 <button type="button" class="AccountClose" id="accountClose" aria-label="Close account dialog"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
                 <div class="AccountDialogHeader">
@@ -585,6 +654,28 @@
             dialog.showModal();
             (action === 'login' ? login_tab : signup_tab).focus({preventScroll:true});
         };
+        const switch_dialog=host.querySelector('#accountSwitchDialog'),choices=host.querySelector('#accountChoices'),switch_status=host.querySelector('#accountSwitchStatus');
+        let switch_busy=false;
+        function drawAccounts(){
+            choices.replaceChildren();
+            const accounts=accountChoices(),active=state()?.account?.id;
+            for(const account of accounts){
+                const row=document.createElement('div');row.className='AccountChoice';
+                const label=document.createElement('button');label.type='button';label.className='GTextBtn AccountChoiceLabel';label.textContent='@'+account.username+(String(account.id)===String(active)?' · Active':'');label.disabled=switch_busy||String(account.id)===String(active);
+                label.onclick=async()=>{if(!confirm('Switch accounts? Open apps will reload.'))return;switch_busy=true;drawAccounts();switch_status.textContent='Switching…';try{await switchAccount(account.id);}catch(error){switch_status.textContent=error.message+' Sign in again if the session expired.';}finally{switch_busy=false;drawAccounts();}};
+                row.append(label);
+                if(String(account.id)!==String(active)){const remove=document.createElement('button');remove.type='button';remove.className='GTextBtn danger';remove.textContent='Remove';remove.disabled=switch_busy;remove.onclick=async()=>{if(!confirm('Log out and remove this saved account from this device?'))return;switch_busy=true;drawAccounts();try{await removeSavedAccount(account.id);switch_status.textContent='Account removed.';}catch(error){switch_status.textContent=error.message;}finally{switch_busy=false;drawAccounts();}};row.append(remove);}
+                choices.append(row);
+            }
+            host.querySelector('#accountAdd').disabled=host.querySelector('#accountSwitchClose').disabled=switch_busy;
+            host.querySelector('#accountGuestSwitch').hidden=!accounts.length;
+        }
+        function showAccounts(){switch_status.textContent='';drawAccounts();switch_dialog.showModal();}
+        host.querySelector('#accountSwitch').onclick=host.querySelector('#accountGuestSwitch').onclick=showAccounts;
+        host.querySelector('#accountSwitchClose').onclick=()=>{if(!switch_busy)switch_dialog.close();};
+        switch_dialog.addEventListener('cancel',e=>{if(switch_busy)e.preventDefault();});
+        host.querySelector('#accountAdd').onclick=()=>{switch_dialog.close();openDialog('login');};
+        drawAccounts();
         const closeDialog = () => {
             if (!dialog.open || busy || dialog.classList.contains('closing')) return;
             clearSuggestions();
@@ -640,7 +731,8 @@
             event.preventDefault();
             if (busy || dialog.classList.contains('closing')) return;
             const action = active_action;
-            if (action === 'login' && Object.keys(snapshot()).length && !confirm('Restore this account’s cloud data on this device? Export any local data you want to keep first.')) return;
+            if(state()?.token){if(!confirm('Add and switch to this account? Open apps will reload.'))return;}
+            else if (action === 'login' && Object.keys(snapshot()).length && !confirm('Restore this account’s cloud data on this device? Export any local data you want to keep first.')) return;
             const username = host.querySelector(action === 'login' ? '#accountLoginUsername' : '#accountSignupUsername');
             const password = host.querySelector(action === 'login' ? '#accountLoginPassword' : '#accountSignupPassword');
             busy = true;
@@ -663,12 +755,21 @@
     async function mailRequest(action, options = {}) {
         if (!/^(summary|list|message|send|update|recipients)(\?|$)/.test(action)) throw new Error('Unsupported mail action');
         const current = state();
+        if (!pageIsCurrent()||switching)throw Error('Account is switching. Refresh this app.');
         if (!current?.token) throw new Error('Log in to use Mail');
         const result = await request('mail/' + action, options, current.token);
         if (state()?.token !== current.token) throw new Error('Account changed');
         return result;
     }
-    window.TechtobyAccount = { sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
+    async function adminRequest(action,options={},binary=false){
+        if(!/^(status|users|tables|rows|r2|r2-file|r2-folder)(\?|$)/.test(action))throw Error('Unsupported Admin action');
+        const current=state();if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to use Admin');
+        if(!binary)return request('admin/'+action,{...options,signal:AbortSignal.timeout(60000)},current.token).then(result=>{if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return result;});
+        const response=await fetch(API+'admin/'+action,{...options,headers:{Authorization:'Bearer '+current.token,...options.headers},signal:AbortSignal.timeout(60000)});
+        if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Download failed');
+        const blob=await response.blob();if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return blob;
+    }
+    window.TechtobyAccount = { switchAccount,accountChoices,removeSavedAccount,adminRequest,sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
     if (document.currentScript?.src) {
         const base=new URL('.',document.currentScript.src);
         if(window.parent!==window && window.frameElement?.classList.contains('WinFrame'))document.documentElement.classList.add('ttc-embedded');
@@ -683,8 +784,7 @@
     window.addEventListener('online', () => { sync().catch(() => {}); refreshAvatar().catch(() => {}); });
     window.addEventListener('storage', event => {
         if (event.key === KEY) {
-            let old_token;try{old_token=JSON.parse(event.oldValue||'null')?.token;}catch{}
-            if(old_token!==state()?.token)location.reload();
+            if(!pageIsCurrent())location.reload();
         }else if(event.key === avatarKey(state()?.account?.id)){avatar_memory=null; const cached=cachedAvatar(state()?.account?.id); if(cached)displayAvatar(cached.id,cached.image);}
         else if(event.key&&!event.key.startsWith('__ttcAccount')){if(!shell_keys.has(event.key))pending_reload=true;schedule();}
     });
@@ -695,7 +795,7 @@
     document.addEventListener('focusout',()=>setTimeout(reloadWhenIdle,100));
     window.addEventListener('pagehide', () => {
         const current = state();
-        if (current?.token && !same(snapshot(), current.base || {})) sync().catch(() => {});
+        if (pageIsCurrent()&&current?.token && !same(snapshot(), current.base || {})) sync().catch(() => {});
     });
     setInterval(() => refreshAvatar().catch(() => {}), 60000);
     setInterval(() => {

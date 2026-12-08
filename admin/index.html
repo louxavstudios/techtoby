@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Admin | Techtoby Corp</title>
+<link rel="icon" href="https://cdn.dummtoby.network/dump/defender.png" type="image/png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap">
+<script src="../account.js?v=2.0"></script>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+:root{font:14px system-ui,sans-serif;color:#202735;background:#e9ebef}
+body{margin:0;padding:12px;min-height:100dvh}button,input,select,textarea{font:inherit}button,a,input,select,textarea{outline-offset:3px}
+.Header,.Tabs,.Panel{background:#f8f9fb;border:1px solid #d2d6df;border-radius:10px}
+.Header{display:flex;align-items:center;gap:12px;padding:12px 14px}.Header img{width:34px;height:34px;object-fit:contain;border-radius:6px}.Header strong{font-size:16px}.Muted{color:#657080;font-size:12px}.Spacer{flex:1}
+.Btn{display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:8px 12px;min-height:36px;border:1px solid #cbd1db;border-radius:7px;background:#fff;color:#263345;text-decoration:none;cursor:pointer;white-space:nowrap}.Btn:hover{background:#edf1f8}.Btn:disabled{opacity:.5;cursor:default}.Primary{background:#365a91;color:white;border-color:#365a91}.Primary:hover{background:#294879}.Danger{color:#a32424}.material-symbols-outlined{font-size:19px}
+.Tabs{display:flex;gap:4px;padding:5px;margin:8px 0}.Tabs button{flex:1;border-color:transparent;background:transparent}.Tabs button[aria-selected=true]{background:#dbe5f5;border-color:#cbd8ec;color:#254677;font-weight:600}
+.Panel{padding:14px;min-height:200px}h2{font-size:17px;margin:0 0 8px}p{line-height:1.5}.Tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}.Tools input{flex:1;min-width:110px}
+input,select,textarea{padding:8px 10px;min-height:36px;border:1px solid #cbd1db;border-radius:6px;background:white;color:#263345}textarea{width:100%;min-height:100px;resize:vertical}input[type=file]{max-width:100%}
+.TableWrap{overflow:auto;border:1px solid #d9dde4;border-radius:7px}table{border-collapse:collapse;width:100%;text-align:left}th,td{padding:9px 10px;border-bottom:1px solid #e0e4eb;vertical-align:middle}th{background:#edf0f5;font-size:12px;white-space:nowrap}td{max-width:360px;overflow-wrap:anywhere}tr:last-child td{border:0}.Actions{display:flex;flex-wrap:wrap;gap:5px}.Status{margin:8px 0;min-height:18px;overflow-wrap:anywhere;color:#4c5769}.Error{color:#a32424}.Tag{display:inline-block;font-size:12px;padding:3px 7px;border-radius:5px;background:#e4e8ef}.Banned{background:#f7dede;color:#982424}
+dialog{width:min(480px,calc(100% - 24px));max-height:calc(100dvh - 24px);overflow:auto;border:1px solid #cbd1db;border-radius:12px;background:#f8f9fb;color:inherit;padding:18px}dialog::backdrop{background:#20273570}dialog label{display:grid;gap:5px;margin:10px 0}dialog input{width:100%}dialog .Tools{justify-content:flex-end}#preview-image{width:100%;max-height:60vh;object-fit:contain}#preview-text{white-space:pre-wrap;overflow-wrap:anywhere;max-height:50vh;overflow:auto;font:12px monospace}
+.MobileSystemNav{display:none} @media(max-width:768px){body{padding:8px 8px 68px}.Panel{padding:10px}.Header{padding:9px}.Btn{min-height:40px;padding:8px}.MobileSystemNav{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(3,1fr);height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#22252b;z-index:90}.MobileSystemNav a{display:grid;place-items:center;color:white;text-decoration:none}.MobileSystemNav .material-symbols-outlined{font-size:23px}}
+</style>
+</head>
+<body>
+<header class="Header"><img src="https://cdn.dummtoby.network/dump/defender.png" alt=""><div><strong>Admin</strong><div class="Muted" id="identity">Checking access…</div></div><div class="Spacer"></div><a href="../" class="Btn" aria-label="Home"><span class="material-symbols-outlined">home</span></a></header>
+<section class="Panel" id="gate"><h2>Administrator access</h2><p id="gate-status" role="status">Checking your account…</p><a class="Btn" href="../settings/">Open Settings</a></section>
+<main id="admin-app" hidden>
+<nav class="Tabs" role="tablist" aria-label="Administration">
+<button class="Btn" id="users-tab" role="tab" aria-controls="users" aria-selected="true"><span class="material-symbols-outlined">group</span>Users</button>
+<button class="Btn" id="r2-tab" role="tab" aria-controls="r2" aria-selected="false"><span class="material-symbols-outlined">folder_open</span>R2</button>
+<button class="Btn" id="db-tab" role="tab" aria-controls="db" aria-selected="false"><span class="material-symbols-outlined">database</span>DB</button>
+</nav>
+<section class="Panel" id="users" role="tabpanel" aria-labelledby="users-tab"><h2>Users</h2><p class="Muted">Password resets, bans and session revocation apply to Techtoby accounts, not Roblox accounts.</p><form class="Tools" id="user-search"><input id="user-query" placeholder="Search username or ID" aria-label="Search users"><button class="Btn" type="submit">Search</button></form><div class="Status" id="users-status" role="status"></div><div class="TableWrap"><table><thead><tr><th>Username</th><th>ID</th><th>Status</th><th>Actions</th></tr></thead><tbody id="user-rows"></tbody></table></div><div class="Tools"><button class="Btn" id="users-prev">Previous</button><button class="Btn" id="users-next">Next</button></div></section>
+<section class="Panel" id="r2" role="tabpanel" aria-labelledby="r2-tab" hidden><h2>R2 storage</h2><div class="Tools"><button class="Btn" id="r2-up"><span class="material-symbols-outlined">arrow_upward</span>Up</button><span id="r2-path">/</span><span class="Spacer"></span><button class="Btn" id="r2-refresh">Refresh</button><button class="Btn" id="r2-create"><span class="material-symbols-outlined">create_new_folder</span>New folder</button><button class="Btn Primary" id="r2-upload"><span class="material-symbols-outlined">upload</span>Upload</button><input id="r2-file" type="file" multiple hidden></div><p class="Muted">Files are uploaded directly to R2 at the selected path. Existing files are not overwritten. Empty folders can be deleted. Maximum upload size: 10 MB per file.</p><div class="Status" id="r2-status" role="status"></div><div class="TableWrap"><table><thead><tr><th>Name</th><th>Size</th><th>Actions</th></tr></thead><tbody id="r2-rows"></tbody></table></div><div class="Tools"><button class="Btn" id="r2-more" hidden>Load more</button></div></section>
+<section class="Panel" id="db" role="tabpanel" aria-labelledby="db-tab" hidden><h2>D1 database</h2><p class="Muted">Internal tables and private account or mail contents are protected. Account moderation is available under Users.</p><div class="Tools"><select id="db-table" aria-label="Database table"></select><button class="Btn" id="db-refresh">Refresh</button><button class="Btn Primary" id="db-add">Add data</button></div><div class="Status" id="db-status" role="status"></div><div class="TableWrap"><table><thead id="db-head"></thead><tbody id="db-rows"></tbody></table></div><div class="Tools"><button class="Btn" id="db-prev">Previous</button><button class="Btn" id="db-next">Next</button></div></section>
+</main>
+<dialog id="editor"><form id="editor-form"><h2 id="editor-title"></h2><p class="Muted" id="editor-help"></p><div id="editor-fields"></div><div class="Status" id="editor-status" role="status"></div><div class="Tools"><button class="Btn" id="editor-cancel" type="button">Cancel</button><button class="Btn Primary" id="editor-submit" type="submit">Save</button></div></form></dialog>
+<dialog id="preview"><h2 id="preview-title"></h2><img id="preview-image" hidden alt="File preview"><pre id="preview-text" hidden></pre><div class="Tools"><a id="preview-download" class="Btn" download>Download</a><button id="preview-close" class="Btn">Close</button></div></dialog>
+<nav class="MobileSystemNav" aria-label="Mobile navigation"><a href="../" aria-label="Back"><span class="material-symbols-outlined">arrow_back_ios_new</span></a><a href="../" aria-label="Home"><span class="material-symbols-outlined">home</span></a><a href="../#opened-apps" aria-label="Opened apps"><span class="material-symbols-outlined">select_window</span></a></nav>
+<script src="admin.js?v=2.0"></script>
+</body></html>

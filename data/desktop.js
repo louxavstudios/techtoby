@@ -189,6 +189,6 @@
     function refreshPreferences(){closeContext();hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();}
     window.addEventListener('storage',event=>{if(event.key===key||event.key===order_key||event.key===position_key||event.key==='placeAnywhere')refreshPreferences();});
     window.addEventListener('techtoby-shell-refresh',refreshPreferences);
-    async function init(){try{const response=await fetch('manifest.json?v=1.99-icons2');if(!response.ok)throw Error('Apps unavailable');const data=await response.json();apps=data.apps||[];hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();renderPins();}catch{desktop.textContent='Unable to load apps. Refresh to try again.';}}
+    async function init(){try{const response=await fetch('manifest.json?v=2.0');if(!response.ok)throw Error('Apps unavailable');const data=await response.json();apps=data.apps||[];if(apps.some(a=>a.admin)){let allowed=false;try{allowed=!!(await window.TechtobyAccount.adminRequest('status')).admin;}catch{}apps=apps.filter(a=>!a.admin||allowed);}hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();renderPins();}catch{desktop.textContent='Unable to load apps. Refresh to try again.';}}
     init();
 })();

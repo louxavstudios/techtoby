@@ -107,6 +107,18 @@
             "path": "settings/",
             "icon": "https://cdn.dummtoby.network/dump/settings.jpg",
             "mobile": true
+        },
+        {
+            "name": "admin",
+            "display_name": "Admin",
+            "long_name": "Admin",
+            "version": "1.0",
+            "description": "Manage Techtoby users, R2 objects and database records.",
+            "author": "dummtoby",
+            "path": "admin/",
+            "icon": "https://cdn.dummtoby.network/dump/defender.png",
+            "mobile": true,
+            "admin": true
         }
     ]
 }
