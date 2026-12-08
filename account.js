@@ -762,7 +762,7 @@
         return result;
     }
     async function adminRequest(action,options={},binary=false){
-        if(!/^(status|users|tables|rows|r2|r2-file|r2-folder)(\?|$)/.test(action))throw Error('Unsupported Admin action');
+        if(!/^(status|users|tables|rows|r2|r2-file|r2-folder|assets|asset-file)(\?|$)/.test(action))throw Error('Unsupported Admin action');
         const current=state();if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to use Admin');
         if(!binary)return request('admin/'+action,{...options,signal:AbortSignal.timeout(60000)},current.token).then(result=>{if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return result;});
         const response=await fetch(API+'admin/'+action,{...options,headers:{Authorization:'Bearer '+current.token,...options.headers},signal:AbortSignal.timeout(60000)});

@@ -112,7 +112,7 @@
             "name": "admin",
             "display_name": "Admin",
             "long_name": "Admin",
-            "version": "1.0.1",
+            "version": "1.0.2",
             "description": "Manage Techtoby users, R2 objects and database records.",
             "author": "dummtoby",
             "path": "admin/",
