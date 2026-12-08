@@ -727,7 +727,7 @@
             }
         }
     </style>
-    <link rel="stylesheet" href="data/desktop.css?v=1.93">
+    <link rel="stylesheet" href="data/desktop.css?v=1.94">
 </head>
 <body>
     <div class="gridOverlay"></div>
@@ -1395,7 +1395,7 @@
         (async function initGuide() {
             const auto_show = localStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true' && sessionStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true';
             try {
-                const res = await fetch('data/guide.json?v=1.93');
+                const res = await fetch('data/guide.json?v=1.94');
                 if (!res.ok) return;
                 const guide = await res.json();
                 const steps = guide[GUIDE_DEVICE] || guide.steps;
@@ -1499,7 +1499,7 @@
         })();
 
     </script>
-    <script src="data/windows.js?v=1.92"></script>
+    <script src="data/windows.js?v=1.94"></script>
     <script src="data/desktop.js?v=1.93"></script>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
         <button type="button" data-mobile-nav="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>

@@ -96,3 +96,10 @@
 .WinContext button:hover,.WinContext button:focus-visible{background:#dae8ff;outline:none;}
 .WinContext .material-symbols-outlined{font-size:19px;}
 .WinShortcut.selected{background:#3b8edb45;border-color:#a8d8ff;}
+
+/* Window motion and edge-snap feedback. */
+.WinSnapPreview{position:absolute;pointer-events:none;border:1px solid #8bbcff;background:#75b6f536;border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff66,0 0 22px #3d88d52b;}
+.WinSnapPreview[hidden]{display:none!important;}
+.WinWindowLeaving{pointer-events:none!important;}
+.WinSnapped .WinResize{display:none;}
+.WinMaximized .WinWindowHeader,.WinSnapped .WinWindowHeader{border-radius:0;}

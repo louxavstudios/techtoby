@@ -16,7 +16,7 @@
             "title": "Use the taskbar",
             "image": "data/guide/taskbar.webp",
             "alt": "Taskbar with Start, Mail, Stock Market and Settings",
-            "description": "Open Mail, Stock Market or Settings from the taskbar. Running apps also appear here; click an active app to minimize it or click a minimized app to restore it. Windows can be dragged, resized and maximized."
+            "description": "Open Mail, Stock Market or Settings from the taskbar. Running apps also appear here; click an active app to minimize it or click a minimized app to restore it. Windows can be dragged, resized and maximized. Drag a title bar to the top edge to maximize, or to either side to snap into half the desktop. Drag a maximized or snapped window down to restore it."
         },
         {
             "title": "Your account and data",
