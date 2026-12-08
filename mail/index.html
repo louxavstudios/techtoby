@@ -38,6 +38,15 @@
     #compose-overlay.keyboard-open .ComposeFields .Field textarea{min-height:100px}
     #compose-overlay.keyboard-open .RecipientSuggestions{max-height:96px}
 }
+/* Native links remain navigable even if the shared system script is unavailable. */
+@media(max-width:768px){
+    html:not(.ttc-embedded) .MailSystemNav{position:fixed;inset:auto 0 0;height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;z-index:90;background:var(--ttc-taskbar-bg,#22252b);color:var(--ttc-taskbar-ink,#f4f5f7);pointer-events:auto}
+    .MailSystemNav a{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;color:inherit;text-decoration:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:auto}
+    .MailSystemNav a:active{background:#ffffff1c}
+    .MailSystemNav a:focus-visible{outline:2px solid #9dcaff;outline-offset:-3px}
+    .MailSystemNav .material-symbols-outlined{font-size:23px;pointer-events:none}
+}
+html.ttc-embedded .MailSystemNav{display:none!important}
 @media(prefers-reduced-motion:reduce){#compose-overlay .Compose{animation:none}}
 </style>
 </head>
@@ -57,7 +66,11 @@
 </main>
 </div>
 <div class="Overlay" id="compose-overlay" hidden><form class="Compose" id="compose-form" role="dialog" aria-modal="true" aria-labelledby="compose-title"><div class="ComposeHeader"><span id="compose-title">New message</span><div class="Spacer"></div><button class="Btn" id="close-compose" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div><div class="ComposeFields" id="compose-fields"><div class="Field"><label for="to">To</label><input id="to" placeholder="username@techtoby.corp" required maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="to-suggestions" role="listbox" aria-label="To address suggestions" hidden></div><div class="RecipientStatus" id="to-lookup-status" role="status" hidden></div></div><div class="Field"><label for="cc">Cc (optional)</label><input id="cc" placeholder="Separate recipients with commas" maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="cc-suggestions" role="listbox" aria-label="Cc address suggestions" hidden></div><div class="RecipientStatus" id="cc-lookup-status" role="status" hidden></div></div><div class="Field"><label for="subject">Subject</label><input id="subject" maxlength="200"></div><div class="Field"><label for="body">Message</label><textarea id="body" required maxlength="20000"></textarea></div><p class="Hint">Internal Techtoby mail only. Use Roblox usernames or @techtoby.corp addresses. Recipients must have registered accounts. Up to 10 recipients per message.</p></div><footer class="ComposeFooter"><div class="Status" id="compose-status" role="status"></div><div class="ComposeActions"><button class="Btn" type="button" id="discard">Discard</button><button class="Btn primary" id="send" type="submit"><span class="material-symbols-outlined">send</span> Send</button></div></footer></form></div>
-<nav class="TtcSystemTaskbar" aria-label="Mobile navigation"><button type="button" aria-label="Back" onclick="history.length>1?history.back():location.href='../'"><span class="material-symbols-outlined" aria-hidden="true">arrow_back_ios_new</span></button><button type="button" aria-label="Home" onclick="location.href='../'"><span class="material-symbols-outlined" aria-hidden="true">home</span></button><button type="button" aria-label="Opened apps" onclick="location.href='../#opened-apps'"><span class="material-symbols-outlined" aria-hidden="true">select_window</span></button></nav>
+<nav class="TtcSystemTaskbar MailSystemNav" aria-label="Mobile navigation">
+<a href="../" id="mail-nav-back" aria-label="Back"><span class="material-symbols-outlined" aria-hidden="true">arrow_back_ios_new</span></a>
+<a href="../" aria-label="Home"><span class="material-symbols-outlined" aria-hidden="true">home</span></a>
+<a href="../#opened-apps" aria-label="Opened apps"><span class="material-symbols-outlined" aria-hidden="true">select_window</span></a>
+</nav>
 <div class="Toast" id="toast" role="status" hidden></div>
 <script>
 (()=>{
@@ -284,6 +297,16 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('compose-overlay').hidden)closeCompose();});
     $('compose').onclick=()=>openCompose();
     $('back').onclick=closeReader;
+    $('mail-nav-back').addEventListener('click',event=>{
+        if(event.defaultPrevented||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+        if(!compose_overlay.hidden){event.preventDefault();closeCompose();return;}
+        if($('workspace').classList.contains('reading')){event.preventDefault();closeReader();return;}
+        // A real Home link is the safe fallback when there is no known in-site previous page.
+        try{
+            const previous=new URL(document.referrer);
+            if(previous.origin===location.origin&&previous.pathname!==location.pathname&&history.length>1){event.preventDefault();history.back();}
+        }catch{}
+    });
     $('refresh').onclick=()=>{loadList();refreshSummary();};
     $('more').onclick=()=>loadList(true);
     $('search').oninput=()=>{clearTimeout(search_timer);search_timer=setTimeout(()=>{cursor=null;loadList();},250);};
