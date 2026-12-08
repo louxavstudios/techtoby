@@ -152,12 +152,15 @@
         }
     }
     Storage.prototype.setItem = function (key, value) {
-        nativeSet.call(this, key, value);
-        if (this === localStorage && !String(key).startsWith('__ttcAccount')) schedule();
+        const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount');
+        const previous=tracked?this.getItem(key):null;
+        nativeSet.call(this,key,value);
+        if(tracked&&previous!==this.getItem(key))schedule();
     };
     Storage.prototype.removeItem = function (key) {
-        nativeRemove.call(this, key);
-        if (this === localStorage && !String(key).startsWith('__ttcAccount')) schedule();
+        const tracked=this===localStorage&&!String(key).startsWith('__ttcAccount')&&this.getItem(key)!==null;
+        nativeRemove.call(this,key);
+        if(tracked)schedule();
     };
     const nativeClear = Storage.prototype.clear;
     Storage.prototype.clear = function () {
@@ -469,7 +472,6 @@
         if (event.key === KEY) {
             let old_token;try{old_token=JSON.parse(event.oldValue||'null')?.token;}catch{}
             if(old_token!==state()?.token)location.reload();
-            else if(event.oldValue!==event.newValue)pending_reload=true;
         }else if(event.key&&!event.key.startsWith('__ttcAccount')){pending_reload=true;schedule();}
     });
     document.addEventListener('visibilitychange', () => {
