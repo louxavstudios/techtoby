@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <script src="../account.js?v=1.86"></script>
+    <script src="../account.js?v=1.87"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#d9d9d9">
@@ -374,12 +374,12 @@
         return ticker;
     }
 
-    function businessById(id){
+    function businessById(id,state=marketState){
         if(String(id)===GI_LISTING_ID) return {
             id:GI_LISTING_ID, name:'Golhem Industry', ticker:GI_TICKER, industry:'Non-profit organization',
             ownerUsername:'dummtoby', description:'A non-profit organization whose market indicator reflects the financial performance of its linked GI franchises.', reports:[]
         };
-        return marketState.businesses.find(function(b){return String(b.id)===String(id);});
+        return state.businesses.find(function(b){return String(b.id)===String(id);});
     }
 
     function isBusinessOwner(business){
@@ -388,6 +388,11 @@
         if(!business||!username||business.id===GI_LISTING_ID) return false;
         if(robloxId && business.ownerRobloxId) return String(business.ownerRobloxId)===robloxId;
         return String(business.ownerUsername||'').toLowerCase()===username.toLowerCase();
+    }
+
+    // GLHM is a synthetic listing, not a user-owned business.
+    function canManageShares(business){
+        return !!business && (business.id===GI_LISTING_ID ? isAdmin() : isBusinessOwner(business));
     }
 
     function archiveBusiness(state,id){
@@ -434,8 +439,8 @@
         return reports[reports.length-1]||null;
     }
 
-    function giFranchises(){
-        return marketState.businesses.filter(function(b){return b.giFranchise===true && String(b.id)!==GI_LISTING_ID;});
+    function giFranchises(state=marketState){
+        return state.businesses.filter(function(b){return b.giFranchise===true && String(b.id)!==GI_LISTING_ID;});
     }
 
     function giMetrics(businesses, approved_only){
@@ -514,7 +519,7 @@
         return '<article class="BusinessCard GiCard" onclick="openBusinessDetail(\''+GI_LISTING_ID+'\')">'+
             '<div class="BusinessHead"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div style="min-width:0;flex:1"><div class="BusinessName">Golhem Industry</div><div class="Ticker">GLHM · Non-profit organization</div></div></div>'+
             '<div class="BusinessDesc">Parent organization · '+franchises.length+' linked franchise'+(franchises.length===1?'':'s')+'. No direct income.</div>'+
-            '<div class="MiniStats"><div class="MiniStat"><small>GLHM verified index</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index</small><strong>'+giPoints(provisional.points)+' pts</strong></div></div>'+
+            '<div class="MiniStats"><div class="MiniStat"><small>Share price</small><strong>'+priceLabel(currentPrice(businessById(GI_LISTING_ID)))+'</strong></div><div class="MiniStat"><small>GLHM verified index</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index</small><strong>'+giPoints(provisional.points)+' pts</strong></div></div>'+
             '<div style="margin-top:10px;font-size:11px;color:rgba(0,0,0,.55)">'+verified.covered+' of '+franchises.length+' franchises with approved data</div></article>';
     }
 
@@ -787,10 +792,11 @@
             '<div class="DetailHero"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div><h2>Golhem Industry <span class="Ticker">GLHM</span></h2><div class="DetailOwner">Non-profit parent organization · @dummtoby</div></div></div>'+
             '<p class="BusinessDesc" style="min-height:0">GLHM has no direct income or income reports. Its simulated market index is calculated entirely from its currently linked GI franchises.</p>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(2,1fr)"><div class="MiniStat"><small>Verified index (approved only)</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index (includes pending)</small><strong>'+giPoints(provisional.points)+' pts</strong></div><div class="MiniStat"><small>Combined approved franchise income</small><strong>'+money(verified.revenue)+'</strong></div><div class="MiniStat"><small>Combined approved franchise profit</small><strong>'+money(verified.profit)+'</strong></div></div>'+
-            '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report in submission order. Pending reports affect only the provisional index; rejected reports are excluded. This is a simulated indicator, not a tradable share price or income of GLHM.</p>'+
+            '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report in submission order. Pending reports affect only the provisional index; rejected reports are excluded. This index is separate from the simulated GLHM share price. Shares use the combined approved franchise valuations; diversification does not guarantee stability or returns.</p>'+
             '<div class="Divider"></div>'+admin_controls+
-            '<div class="SectionTitle">GI Franchises ('+franchises.length+')</div><div class="GiManage" id="gi-franchise-list"></div>';
+            '<div class="SectionTitle">GI Franchises ('+franchises.length+')</div><div class="GiManage" id="gi-franchise-list"></div><section id="profile-share-panel"></section>';
         renderGiFranchiseLists(franchises);
+        renderShareBoard(businessById(GI_LISTING_ID));
     }
 
     function renderGiFranchiseLists(franchises){
@@ -872,12 +878,12 @@
         });
     }
 
-    function historyFor(business, approved_only){
-        return business.id===GI_LISTING_ID?giValuationHistory(giFranchises(),approved_only):valuationHistory(business,approved_only);
+    function historyFor(business, approved_only, state=marketState){
+        return business.id===GI_LISTING_ID?giValuationHistory(giFranchises(state),approved_only):valuationHistory(business,approved_only);
     }
 
-    function currentPrice(business){
-        const history=historyFor(business,true);
+    function currentPrice(business,state=marketState){
+        const history=historyFor(business,true,state);
         return history.length?history[history.length-1].price:null;
     }
 
@@ -889,7 +895,7 @@
         const field=chart_view==='networth'?'netWorth':'price';
         const last=verified[verified.length-1], pending=provisional[provisional.length-1];
         const value=last?money(last[field]):'—';
-        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="ChartLegend"><span><i></i> Approved</span><span><i></i> Provisional</span><span>One point per eligible report</span></div><details class="ModelDetails"><summary>Valuation method</summary><p>Rejected reports are excluded. Each eligible report adds its own income and expenses in submission order. Enter new income and expenses only, not cumulative totals. Net worth assumes zero initial equity and retained profits; assets, liabilities and distributions are unknown. Share value adds six times positive average profit per report to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM aggregates currently linked franchise histories; it has no direct income or shares for purchase.':'')+'</p></details></div>';
+        host.innerHTML='<div class="ValuationPanel"><div class="ValuationHeader"><strong>'+escapeHtml(business.ticker||business.name)+'</strong><div class="ValuationTabs"><button class="Btn'+(chart_view==='stocks'?' active':'')+'" id="chart-stocks">Stocks</button><button class="Btn'+(chart_view==='networth'?' active':'')+'" id="chart-networth">Net Worth</button></div></div><div class="ValuationValue">'+value+'</div><div class="Hint">'+(chart_view==='stocks'?'Estimated value per share · 10,000 model shares':'Estimated retained earnings / net worth proxy')+' · approved reports'+(pending?' · provisional '+money(pending[field]):'')+'</div><div id="valuation-graph"></div><div class="ChartLegend"><span><i></i> Approved</span><span><i></i> Provisional</span><span>One point per eligible report</span></div><details class="ModelDetails"><summary>Valuation method</summary><p>Rejected reports are excluded. Each eligible report adds its own income and expenses in submission order. Enter new income and expenses only, not cumulative totals. Net worth assumes zero initial equity and retained profits; assets, liabilities and distributions are unknown. Share value adds six times positive average profit per report to estimated retained earnings, divided by 10,000 model shares.'+(business.id===GI_LISTING_ID?' GLHM shares track the sum of currently linked franchise share valuations, using approved data for purchases. This is a simulated allocation, not legal equity in a non-profit.':'')+'</p></details></div>';
         document.getElementById('chart-stocks').onclick=function(){chart_view='stocks';renderValuation(business);};
         document.getElementById('chart-networth').onclick=function(){chart_view='networth';renderValuation(business);};
         drawValuationGraph(verified,provisional,field);
@@ -960,17 +966,20 @@
     }
 
     function renderShareBoard(business){
-        if(business.id===GI_LISTING_ID)return;
         const host=document.createElement('div');host.innerHTML='<div class="Divider"></div><div class="SectionTitle">Shares</div><div class="Hint">Model supply: '+SHARE_SUPPLY.toLocaleString()+' shares. Requests reserve shares until cancelled or settled. Only approved reports set purchase prices.</div>';
         const price=currentPrice(business);
         const orders=ordersFor(business.id);
         const reserved=orders.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
         const own=orders.filter(ownOrder);
+        const manager=canManageShares(business);
+        if(business.id===GI_LISTING_ID){
+            const hint=document.createElement('p');hint.className='Hint';hint.textContent='GLHM tracks linked franchises. Purchases are simulated, with settlement confirmed by a GLHM moderator; no real ownership or automatic payment. A positive approved valuation is required.';host.appendChild(hint);
+        }
         const purchase=document.createElement('button');purchase.className='Btn primary';purchase.style.marginTop='10px';purchase.textContent='Prebuy shares · '+priceLabel(price);purchase.disabled=price===null||price<=0||reserved>=SHARE_SUPPLY;purchase.onclick=()=>openShareModal(business.id);host.appendChild(purchase);
         const availability=document.createElement('p');availability.className='Hint';availability.textContent=Math.max(0,SHARE_SUPPLY-reserved).toLocaleString()+' shares available';host.appendChild(availability);
         if(account()){const summary=document.createElement('div');summary.innerHTML=shareSummaryHtml(shareTotals(own,price));host.appendChild(summary);}
-        if(isBusinessOwner(business)){const heading=document.createElement('div');heading.className='SectionTitle';heading.textContent='Owner board · purchase requests and shareholders';host.appendChild(heading);const totals=document.createElement('div');totals.innerHTML=shareSummaryHtml(shareTotals(orders,price));host.appendChild(totals);}
-        const rows=document.createElement('div');rows.className='ShareRows';renderOrderRows(rows,isBusinessOwner(business)?orders:own,business,isBusinessOwner(business));host.appendChild(rows);
+        if(manager){const heading=document.createElement('div');heading.className='SectionTitle';heading.textContent=(business.id===GI_LISTING_ID?'GLHM moderator board':'Owner board')+' · purchase requests and shareholders';host.appendChild(heading);const totals=document.createElement('div');totals.innerHTML=shareSummaryHtml(shareTotals(orders,price));host.appendChild(totals);}
+        const rows=document.createElement('div');rows.className='ShareRows';renderOrderRows(rows,manager?orders:own,business,manager);host.appendChild(rows);
         document.getElementById('profile-share-panel').appendChild(host);
     }
 
@@ -989,11 +998,13 @@
     let quoted_price=null;
     function openShareModal(id){
         if(!requireAccount())return;
-        const business=businessById(id);if(!business||business.id===GI_LISTING_ID||busy_modal_id||modal_transitioning)return;
+        const business=businessById(id);if(!business||busy_modal_id||modal_transitioning)return;
         quoted_price=currentPrice(business);if(quoted_price===null||quoted_price<=0)return;
         document.getElementById('share-business-id').value=id;
         document.getElementById('share-quantity').value=1;
-        document.getElementById('share-notice').textContent=isBusinessOwner(business)
+        document.getElementById('share-notice').textContent=business.id===GI_LISTING_ID
+            ?'Reserve simulated GLHM shares at the approved price. Arrange in-game settlement with a GLHM moderator. No currency is transferred automatically.'
+            :isBusinessOwner(business)
             ?'Record a founder share purchase at the approved price. Confirm the allocation in your owner board after recording it in-game. No currency is transferred automatically.'
             :'Reserve shares at the quoted price, then arrange in-game payment with the owner. No automatic transfer takes place.';
         updateShareQuote();openModal('share-modal',id);
@@ -1017,9 +1028,9 @@
         const buyer_username=currentUsername(),buyer_id=currentRobloxId();
         try{await mutateState(function(state){
             if(currentUsername()!==buyer_username||currentRobloxId()!==buyer_id)throw new Error('Account changed.');
-            const business=state.businesses.find(b=>String(b.id)===id);
-            if(!business||business.id===GI_LISTING_ID)throw new Error('Purchase unavailable.');
-            const price=currentPrice(business);if(price!==quote)throw new Error('Price changed. Close and reopen the purchase dialog for a new quote.');
+            const business=businessById(id,state);
+            if(!business)throw new Error('Purchase unavailable.');
+            const price=currentPrice(business,state);if(price!==quote)throw new Error('Price changed. Close and reopen the purchase dialog for a new quote.');
             if(quantity>availableShares(id,state))throw new Error('Not enough available shares.');
             if(!Array.isArray(state.shareOrders))state.shareOrders=[];
             state.shareOrders.push({id:randomId('share'),businessId:id,buyerUsername:buyer_username,buyerRobloxId:buyer_id,quantity,unitPrice:price,total:Math.round(quantity*price*100)/100,status:'pending',createdAt:Date.now()});
@@ -1034,8 +1045,8 @@
         try{await mutateState(function(state){
             const order=(state.shareOrders||[]).find(o=>o.id===id);
             if(!order||order.status!=='pending')throw new Error('Request is no longer pending.');
-            const business=state.businesses.find(b=>String(b.id)===String(order.businessId));
-            if(!business||!(isBusinessOwner(business)||(status==='cancelled'&&ownOrder(order))))throw new Error('Permission denied.');
+            const business=businessById(order.businessId,state);
+            if(!business||!(canManageShares(business)||(status==='cancelled'&&ownOrder(order))))throw new Error('Permission denied.');
             order.status=status;order.updatedAt=Date.now();order.updatedBy=currentUsername();
         });}catch(error){showMessage(error.message);}
     }

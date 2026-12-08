@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=1.86"></script>
+    <script src="../account.js?v=1.87"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Settings — Techtoby Corp</title>
@@ -219,121 +219,97 @@
         }
 
         /* ===== Account ===== */
-        #accountSettings { overflow: visible; }
-        .AccountSignedInRow {
-            display: flex;
-            align-items: center;
-            gap: 18px;
-            min-width: 0;
+        #page-account { gap: 10px; }
+        #accountSettings { padding: 14px; gap: 0; }
+        #accountSettings [hidden] { display: none !important; }
+        .AccountSignedInRow, .AccountGuest { display: grid; gap: 10px; min-width: 0; }
+        .AccountProfile, .AccountFooter, .AccountGuestInfo, .AccountSyncInfo {
+            display: flex; align-items: center; gap: 10px; min-width: 0;
         }
-        #accountIdentity {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            min-width: 150px;
-            font-size: 15px;
-            font-weight: 600;
-            color: rgba(0,0,0,0.82);
+        .AccountProfile, .AccountFooter { justify-content: space-between; }
+        #accountIdentity { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        #accountIdentity img, .AccountAvatarFallback {
+            width: 44px; height: 44px; flex: 0 0 44px; border-radius: 50%;
+            object-fit: cover; background: rgba(99,102,241,.13);
+            border: 1px solid rgba(255,255,255,.8);
         }
-        #accountIdentity img {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 2px solid rgba(255,255,255,0.7);
-            box-shadow: 0 3px 12px rgba(0,0,0,0.12);
+        .AccountAvatarFallback { display: grid; place-items: center; color: #514fc0; font-weight: 600; font-size: 20px; }
+        .AccountIdentityDetails, .AccountGuestInfo > div, .AccountSyncInfo > div { min-width: 0; }
+        #accountAvatar { width: 44px; height: 44px; flex: 0 0 44px; display: grid; place-items: center; }
+        .AccountAvatarNote { color: #555568; font-size: 11px; white-space: nowrap; }
+        .AccountIdentityDetails { display: grid; gap: 3px; }
+        .AccountIdentityDetails strong, .AccountIdentityDetails span { overflow-wrap: anywhere; }
+        .AccountIdentityDetails strong, .AccountGuestInfo h2 { font-size: 14px; font-weight: 600; }
+        .AccountIdentityDetails span, .AccountGuestInfo p, .AccountStatus { font-size: 12px; line-height: 1.4; color: #555568; }
+        .AccountFooter { padding-top: 10px; border-top: 1px solid rgba(0,0,0,.09); }
+        .AccountSyncInfo > .material-symbols-outlined { color: #5754a5; font-size: 20px; }
+        .AccountSyncInfo strong { font-size: 12px; font-weight: 600; }
+        .AccountStatus { overflow-wrap: anywhere; }
+        .AccountActions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .AccountGuest { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+        #accountSettings .GTextBtn { padding: 8px 12px; font-size: 12px; border-radius: 9px; box-shadow: none; }
+        #accountSettings .GTextBtn:hover { transform: none; }
+        #accountSettings .GTextBtn:active { transform: scale(.98); }
+        .AccountDialog {
+            position: fixed; inset: 0; margin: auto;
+            width: min(400px, calc(100% - 24px)); max-width: calc(100% - 24px);
+            max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px);
+            padding: 26px 24px 22px; overflow: auto; overscroll-behavior: contain;
+            border: 1px solid rgba(255,255,255,.85); border-radius: 20px;
+            background: #f7f7fc; color: #202031; box-shadow: 0 22px 75px rgba(20,20,40,.28);
         }
-        #accountSignedIn {
-            display: flex;
-            align-items: center;
-            justify-content: flex-end;
-            gap: 8px;
-            flex: 1;
-            flex-wrap: wrap;
-        }
-        #accountSignedInRow[hidden], #accountSignedIn[hidden], #accountForm[hidden] { display: none !important; }
-        .AccountAuthTabs {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 4px;
-            width: min(320px, 100%);
-            padding: 4px;
-            border-radius: 12px;
-            background: rgba(0,0,0,0.055);
-        }
-        .AccountAuthTab {
-            border: 0;
-            border-radius: 9px;
-            padding: 9px 14px;
-            background: transparent;
-            color: rgba(0,0,0,0.52);
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .AccountAuthTab.active {
-            color: rgba(0,0,0,0.82);
-            background: rgba(255,255,255,0.72);
-            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
-        }
-        .AccountAuthViewport { overflow: hidden; }
-        .AccountAuthTrack {
-            display: flex;
-            width: 200%;
-            transition: transform 220ms ease;
-        }
-        .AccountAuthTrack.signup { transform: translateX(-50%); }
-        .AccountAuthCard {
-            width: 50%;
-            flex: 0 0 50%;
-            padding: 4px 2px 2px;
-            box-sizing: border-box;
-        }
-        .AccountAuthCardFields {
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-            gap: 10px;
-            align-items: end;
-        }
+        .AccountDialog[open] { animation: AccountEnter 230ms cubic-bezier(.2,.8,.2,1) both; }
+        .AccountDialog::backdrop { background: rgba(18,18,35,.4); backdrop-filter: blur(7px); animation: AccountFade 200ms ease both; }
+        .AccountDialog.closing { animation: AccountExit 180ms ease both; pointer-events: none; }
+        .AccountDialog.closing::backdrop { animation: AccountFadeOut 180ms ease both; }
+        @keyframes AccountEnter { from { opacity: 0; transform: translateY(12px) scale(.96); } to { opacity: 1; transform: none; } }
+        @keyframes AccountExit { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px) scale(.97); } }
+        @keyframes AccountFade { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes AccountFadeOut { from { opacity: 1; } to { opacity: 0; } }
+        .AccountClose { position: absolute; top: 12px; right: 12px; display: grid; place-items: center; width: 36px; height: 36px; border: 0; border-radius: 50%; background: #eaeaf2; color: #424258; cursor: pointer; }
+        .AccountClose:hover { background: #dfdfed; }
+        .AccountClose:disabled { opacity: .45; cursor: default; }
+        .AccountDialogHeader { display: grid; justify-items: center; text-align: center; gap: 6px; margin-bottom: 18px; }
+        .AccountDialogIcon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: #e8e7ff; color: #5552c3; font-size: 28px; margin-bottom: 4px; }
+        .AccountDialogHeader h2 { font-size: 22px; font-weight: 600; letter-spacing: -.35px; }
+        .AccountDialogHeader p { font-size: 13px; line-height: 1.45; color: #626275; }
+        .AccountAuthTabs { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; gap: 0; padding: 4px; border-radius: 11px; background: #eaeaf2; }
+        .AccountTabIndicator { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 8px; background: white; box-shadow: 0 2px 6px #23234414; transition: transform 220ms cubic-bezier(.2,.8,.2,1); }
+        .AccountDialog.signup .AccountTabIndicator { transform: translateX(100%); }
+        .AccountAuthTab { border: 0; padding: 9px 12px; color: #626275; background: transparent; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; }
+        .AccountAuthTab.active { color: #4843ac; }
+        .AccountAuthTrack { margin-top: 16px; }
+        .AccountAuthCard { display: grid; gap: 13px; }
+        .AccountAuthCardFields { display: grid; gap: 12px; }
+        .AccountDialog .form-group label { font-size: 12px; color: #424258; }
+        .AccountDialog .form-group input { width: 100%; min-width: 0; background: #fff; border: 1px solid #dcdce8; border-radius: 10px; padding: 11px 12px; font-size: 16px; color: #202031; }
+        .AccountDialog .form-group input:focus { border-color: #7774df; background: #fff; box-shadow: 0 0 0 3px #7774df22; }
+        #accountSettings .AccountSubmit { width: 100%; min-height: 43px; color: white; background: #5b57c8; border-color: #5b57c8; font-size: 14px; }
+        #accountSettings .AccountSubmit:hover { background: #504cb7; }
+        .AccountAuthHint { color: #626275; font-size: 11px; line-height: 1.5; text-align: center; min-height: 33px; }
+        #accountAuthStatus { text-align: center; margin-top: 10px; }
+        #accountAuthStatus:empty { display: none; }
+        .AccountDialog button:focus-visible, #accountSettings button:focus-visible { outline: 2px solid #5b57c8; outline-offset: 2px; }
         .AccountUsernameField { position: relative; }
-        #accountSuggestions {
-            position: absolute;
-            z-index: 30;
-            top: calc(100% + 5px);
-            left: 0;
-            right: 0;
-            display: none;
-            max-height: 190px;
-            overflow-y: auto;
-            padding: 5px;
-            border: 1px solid rgba(0,0,0,0.12);
-            border-radius: 10px;
-            background: rgba(250,250,252,0.98);
-            box-shadow: 0 12px 28px rgba(0,0,0,0.16);
-            backdrop-filter: blur(16px);
-        }
+        #accountSuggestions { display: none; max-height: 144px; overflow-y: auto; padding: 4px; border: 1px solid #dcdce8; border-radius: 9px; background: white; }
         #accountSuggestions.open { display: grid; gap: 2px; }
-        .AccountSuggestion {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            width: 100%;
-            padding: 7px 9px;
-            border: 0;
-            border-radius: 7px;
-            background: transparent;
-            color: rgba(0,0,0,0.78);
-            font: inherit;
-            font-size: 12px;
-            text-align: left;
-            cursor: pointer;
-        }
-        .AccountSuggestion:hover, .AccountSuggestion:focus { background: rgba(99,102,241,0.1); outline: none; }
+        .AccountSuggestion { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 8px; border: 0; border-radius: 6px; background: transparent; color: #303047; font-size: 12px; text-align: left; cursor: pointer; }
+        .AccountSuggestion:hover, .AccountSuggestion:focus { background: #eeedff; }
         .AccountSuggestionDisplay { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .AccountSuggestionUsername { color: rgba(0,0,0,0.45); white-space: nowrap; }
-        #accountLookupStatus { min-height: 16px; font-size: 11px; color: rgba(0,0,0,0.45); }
+        .AccountSuggestionUsername { color: #626275; white-space: nowrap; }
+        #accountLookupStatus { color: #626275; font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+        #accountLookupStatus:empty { display: none; }
+        @media (max-width: 600px) {
+            .AccountGuest { grid-template-columns: 1fr; }
+            .AccountActions { display: grid; grid-template-columns: 1fr 1fr; }
+            .AccountProfile, .AccountFooter { gap: 8px; flex-wrap: wrap; }
+            .AccountDialog { padding: 22px 18px 18px; }
+            .AccountDialogHeader { margin-bottom: 14px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .AccountDialog, .AccountDialog::backdrop, .AccountDialog.closing, .AccountDialog.closing::backdrop { animation: none !important; }
+            .AccountTabIndicator, #accountSettings .GTextBtn { transition: none; }
+        }
 
         /* ===== Code Block (for compressed string) ===== */
         .CodeBlock {
@@ -763,9 +739,6 @@
             .InputRow {
                 flex-direction: column;
             }
-            .AccountSignedInRow, .AccountAuthCardFields { align-items: stretch; grid-template-columns: 1fr; }
-            .AccountSignedInRow { flex-direction: column; }
-            #accountSignedIn { justify-content: flex-start; }
             .UpdateCard {
                 padding: 14px;
             }
@@ -940,7 +913,7 @@
             <div class="page active" id="page-account">
                 <div class="ContentTitle">Account</div>
                 <div class="SettingsCard" id="accountSettings"></div>
-                <div class="ContentDesc">Your Techtoby account stores your app data across devices.</div>
+
 
 
 

@@ -311,104 +311,257 @@
         input.addEventListener('keydown', event => { if (event.key === 'Escape') { ++version; close(); } });
         document.addEventListener('pointerdown', event => { if (!host.contains(event.target)) close(); });
     }
+    // Avatar cache is device-local and deliberately excluded from cloud app data.
+    const AVATAR_CHECK_INTERVAL = 15 * 60 * 1000;
+    const AVATAR_RETRY_INTERVAL = 5 * 60 * 1000;
+    let avatar_request = null;
+    let avatar_memory = null;
+    const avatarKey = id => '__ttcAccountAvatar_' + String(id);
+    function cachedAvatar(id) {
+        if (avatar_memory?.id === String(id)) return avatar_memory;
+        try {
+            const value = JSON.parse(localStorage.getItem(avatarKey(id)) || 'null');
+            if (value?.id === String(id) && typeof value.url === 'string' && validAvatarImage(value.image)) return value;
+        } catch {}
+        return null;
+    }
+    function validAvatarImage(image) {
+        return typeof image === 'string' && image.length <= 360000 && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(image);
+    }
+    function displayAvatar(id, image) {
+        if (String(state()?.account?.id) !== String(id) || !validAvatarImage(image)) return;
+        const holder = document.getElementById('accountAvatar');
+        if (!holder || holder.dataset.accountId !== String(id) || holder.dataset.image === image) return;
+        const img = document.createElement('img');
+        img.alt = 'Roblox profile picture'; img.width = 44; img.height = 44;
+        img.onload = () => {
+            if (!holder.isConnected || String(state()?.account?.id) !== String(id)) return;
+            holder.replaceChildren(img); holder.dataset.image = image;
+        };
+        img.src = image;
+    }
+    async function refreshAvatar() {
+        if (!document.getElementById('accountAvatar') || document.hidden || signing_out) return;
+        const current = state();
+        if (!current?.token || !current.account?.id) return;
+        const id = String(current.account.id);
+        const run = async () => {
+            if (state()?.token !== current.token) return;
+            const cached = cachedAvatar(id);
+            if (cached) displayAvatar(id, cached.image);
+            let next_check = 0;
+            try { next_check = Number(localStorage.getItem(avatarKey(id) + '_next')) || 0; } catch {}
+            if (Date.now() < next_check || (cached && Date.now() - cached.checkedAt < AVATAR_CHECK_INTERVAL)) return;
+            const rememberCheck = delay => {
+                try { nativeSet.call(localStorage, avatarKey(id) + '_next', String(Date.now() + delay)); } catch {}
+            };
+            try {
+                const result = await request('pfp', { headers: cached ? {'X-Cached-Avatar': cached.url} : {} }, current.token);
+                if (state()?.token !== current.token) return;
+                if (result.pending) { rememberCheck(AVATAR_RETRY_INTERVAL); return; }
+                let image;
+                if (result.unchanged && cached && result.url === cached.url) image = cached.image;
+                else if (validAvatarImage(result.image) && typeof result.url === 'string') {
+                    const test = new Image();
+                    test.src = result.image;
+                    await test.decode();
+                    image = result.image;
+                } else throw new Error('Invalid avatar response');
+                if (state()?.token !== current.token) return;
+                const value = { id, url: result.url, image, checkedAt: Date.now() };
+                avatar_memory = value;
+                try { nativeSet.call(localStorage, avatarKey(id), JSON.stringify(value)); } catch {}
+                rememberCheck(AVATAR_CHECK_INTERVAL);
+                displayAvatar(id, image);
+            } catch { rememberCheck(AVATAR_RETRY_INTERVAL); }
+        };
+        if (avatar_request) return avatar_request;
+        avatar_request = navigator.locks ? navigator.locks.request('techtoby-avatar-' + id, run) : run();
+        try { await avatar_request; } finally { avatar_request = null; }
+    }
     function mount() {
         const host = document.getElementById('accountSettings');
         if (!host) return;
-        host.innerHTML = `<div class="SettingsCardTitle">Techtoby Account</div>
+        host.innerHTML = `
             <div class="AccountSignedInRow" id="accountSignedInRow" hidden>
-                <div id="accountIdentity"></div>
-                <div id="accountSignedIn">
-                    <button type="button" class="GTextBtn" id="accountUploadPicture">Upload picture</button>
-                    <input type="file" id="accountPictureFile" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
-                    <button type="button" class="GTextBtn" id="accountSave">Save now</button>
-                    <button type="button" class="GTextBtn" id="accountReload">Sync now</button>
-                    <button type="button" class="GTextBtn" id="accountRecovery">Recovery backup</button>
-                    <button type="button" class="GTextBtn" id="accountLogout">Log out</button>
+                <div class="AccountProfile">
+                    <div id="accountIdentity"></div>
+                    <span class="AccountAvatarNote">Roblox avatar · automatic</span>
+                </div>
+                <div class="AccountFooter">
+                    <div class="AccountSyncInfo"><span class="material-symbols-outlined" aria-hidden="true">cloud_sync</span><div><strong>Automatic sync</strong><p class="AccountStatus" data-account-status role="status" aria-live="polite"></p></div></div>
+                    <button type="button" class="GTextBtn danger" id="accountLogout"><span class="material-symbols-outlined" aria-hidden="true">logout</span>Log out</button>
                 </div>
             </div>
-            <p data-account-status role="status" aria-live="polite"></p>
-            <form id="accountForm">
-                <div class="AccountAuthTabs" role="tablist" aria-label="Account action">
-                    <button type="button" class="AccountAuthTab active" id="accountLoginTab" role="tab" aria-selected="true" aria-controls="accountLoginCard">Log in</button>
-                    <button type="button" class="AccountAuthTab" id="accountSignupTab" role="tab" aria-selected="false" aria-controls="accountSignupCard">Sign up</button>
+            <div class="AccountGuest" id="accountGuest" hidden>
+                <div class="AccountGuestInfo"><span class="AccountAvatarFallback material-symbols-outlined" aria-hidden="true">person</span><div><h2>Techtoby Account</h2><p>Sync your apps across devices and access Mail.</p></div></div>
+                <div class="AccountActions"><button type="button" class="GTextBtn primary" id="accountOpenLogin">Log in</button><button type="button" class="GTextBtn" id="accountOpenSignup">Sign up</button></div>
+            </div>
+            <dialog id="accountDialog" class="AccountDialog" aria-labelledby="accountDialogTitle">
+                <button type="button" class="AccountClose" id="accountClose" aria-label="Close account dialog"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
+                <div class="AccountDialogHeader">
+                    <span class="AccountDialogIcon material-symbols-outlined" aria-hidden="true">person</span>
+                    <h2 id="accountDialogTitle">Welcome back</h2>
+                    <p id="accountDialogSubtitle">Log in to your Techtoby account.</p>
                 </div>
-                <div class="AccountAuthViewport">
+                <form id="accountForm">
+                    <div class="AccountAuthTabs" role="tablist" aria-label="Account action">
+                        <span class="AccountTabIndicator" aria-hidden="true"></span>
+                        <button type="button" class="AccountAuthTab active" id="accountLoginTab" role="tab" aria-selected="true" aria-controls="accountLoginCard">Log in</button>
+                        <button type="button" class="AccountAuthTab" id="accountSignupTab" role="tab" aria-selected="false" aria-controls="accountSignupCard" tabindex="-1">Sign up</button>
+                    </div>
                     <div class="AccountAuthTrack" id="accountAuthTrack">
                         <section class="AccountAuthCard" id="accountLoginCard" role="tabpanel" aria-labelledby="accountLoginTab">
-                            <p class="SettingsCardDesc">Restore the data saved to your Techtoby account.</p>
                             <div class="AccountAuthCardFields">
                                 <div class="form-group AccountUsernameField"><label for="accountLoginUsername">Roblox username</label>
-                                    <input id="accountLoginUsername" autocomplete="username" minlength="3" maxlength="20" required aria-describedby="accountLookupStatus" aria-controls="accountSuggestions">
+                                    <input id="accountLoginUsername" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" required aria-describedby="accountLookupStatus" aria-controls="accountSuggestions" placeholder="Your username">
                                     <div id="accountSuggestions"></div>
                                     <div id="accountLookupStatus" role="status" aria-live="polite"></div>
                                 </div>
                                 <div class="form-group"><label for="accountLoginPassword">Techtoby password</label>
-                                    <input id="accountLoginPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required>
+                                    <input id="accountLoginPassword" type="password" autocomplete="current-password" minlength="8" maxlength="128" required placeholder="Your password">
                                 </div>
                             </div>
-                            <button class="GTextBtn primary" type="submit" value="login">Log in &amp; restore data</button>
+                            <button class="GTextBtn primary AccountSubmit" type="submit" value="login">Log in</button>
+                            <p class="AccountAuthHint">Your saved app data will be restored on this device.</p>
                         </section>
-                        <section class="AccountAuthCard" id="accountSignupCard" role="tabpanel" aria-labelledby="accountSignupTab" aria-hidden="true">
-                            <p class="SettingsCardDesc">Create an account and save this device’s current app data. Use a separate Techtoby password, never your Roblox password.</p>
+                        <section class="AccountAuthCard" id="accountSignupCard" role="tabpanel" aria-labelledby="accountSignupTab" aria-hidden="true" hidden>
                             <div class="AccountAuthCardFields">
                                 <div class="form-group"><label for="accountSignupUsername">Exact Roblox username</label>
-                                    <input id="accountSignupUsername" autocomplete="username" minlength="3" maxlength="20" required disabled>
+                                    <input id="accountSignupUsername" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" required disabled placeholder="Your username">
                                 </div>
                                 <div class="form-group"><label for="accountSignupPassword">Create a Techtoby password</label>
-                                    <input id="accountSignupPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required disabled>
+                                    <input id="accountSignupPassword" type="password" autocomplete="new-password" minlength="8" maxlength="128" required disabled placeholder="At least 8 characters">
                                 </div>
                             </div>
-                            <button class="GTextBtn primary" type="submit" value="register">Create account &amp; save this device</button>
+                            <button class="GTextBtn primary AccountSubmit" type="submit" value="register" disabled>Create account</button>
+                            <p class="AccountAuthHint">Use a separate Techtoby password, never your Roblox password. Your current app data will be saved.</p>
                         </section>
                     </div>
-                </div>
-            </form>`;
+                    <p id="accountAuthStatus" class="AccountStatus" role="status" aria-live="polite"></p>
+                </form>
+            </dialog>`;
         const current = state();
         const identity = host.querySelector('#accountIdentity');
-        identity.textContent = current?.account ? `@${current.account.username}` : '';
-        if (current?.account?.pfp) {
-            const avatar = document.createElement('img');
-            avatar.src = current.account.pfp; avatar.alt = ''; avatar.width = 48; avatar.height = 48;
-            identity.prepend(avatar);
+        if (current?.account) {
+            const avatar = document.createElement('div');
+            avatar.id = 'accountAvatar';
+            avatar.dataset.accountId = String(current.account.id);
+            const fallback = document.createElement('span');
+            fallback.className = 'AccountAvatarFallback';
+            fallback.textContent = String(current.account.username || '?').slice(0,1).toUpperCase();
+            fallback.setAttribute('aria-hidden','true');
+            avatar.appendChild(fallback);
+            const details = document.createElement('div');
+            details.className = 'AccountIdentityDetails';
+            const username = document.createElement('strong');
+            username.textContent = '@' + current.account.username;
+            const email = document.createElement('span');
+            email.textContent = String(current.account.username).toLowerCase() + '@techtoby.corp';
+            details.append(username,email);
+            identity.append(avatar,details);
         }
         host.querySelector('#accountSignedInRow').hidden = !current?.token;
-        host.querySelector('#accountForm').hidden = !!current?.token;
+        host.querySelector('#accountGuest').hidden = !!current?.token;
         notify(status);
-        const handle = action => async () => { try { await action(); } catch (error) { notify(error.message); } };
-        host.querySelector('#accountUploadPicture').onclick = () => host.querySelector('#accountPictureFile').click();
-        host.querySelector('#accountPictureFile').onchange = async event => {
-            const file = event.target.files[0];
-            if (!file) return;
-            const button = host.querySelector('#accountUploadPicture');
+        if (current?.token) {
+            const cached = cachedAvatar(current.account.id);
+            if (cached) displayAvatar(current.account.id, cached.image);
+            refreshAvatar().catch(() => {});
+        }
+        host.querySelector('#accountLogout').onclick = async event => {
+            const button = event.currentTarget;
             button.disabled = true;
-            notify('Uploading profile picture…');
-            try { await uploadPicture(file); }
-            catch (error) { notify(error.message); }
-            finally { button.disabled = false; event.target.value = ''; }
+            try { await logout(); } catch (error) { notify(error.message); }
+            finally { button.disabled = false; }
         };
-        host.querySelector('#accountSave').onclick = handle(sync);
-        host.querySelector('#accountReload').onclick = handle(() => refresh());
-        host.querySelector('#accountRecovery').onclick = downloadRecovery;
-        host.querySelector('#accountLogout').onclick = handle(logout);
-        let searchTimer, searchVersion = 0;
-        const loginTab = host.querySelector('#accountLoginTab');
-        const signupTab = host.querySelector('#accountSignupTab');
-        const track = host.querySelector('#accountAuthTrack');
-        const loginFields = [host.querySelector('#accountLoginUsername'), host.querySelector('#accountLoginPassword')];
-        const signupFields = [host.querySelector('#accountSignupUsername'), host.querySelector('#accountSignupPassword')];
-        const selectCard = action => {
+        let searchTimer, searchVersion = 0, busy = false, active_action = 'login', close_timer;
+        const dialog = host.querySelector('#accountDialog');
+        const form = host.querySelector('#accountForm');
+        const auth_status = host.querySelector('#accountAuthStatus');
+        const login_tab = host.querySelector('#accountLoginTab');
+        const signup_tab = host.querySelector('#accountSignupTab');
+        const login_card = host.querySelector('#accountLoginCard');
+        const signup_card = host.querySelector('#accountSignupCard');
+        const login_fields = login_card.querySelectorAll('input, button[type="submit"]');
+        const signup_fields = signup_card.querySelectorAll('input, button[type="submit"]');
+        const clearSuggestions = () => {
+            clearTimeout(searchTimer);
+            ++searchVersion;
+            host.querySelector('#accountSuggestions').classList.remove('open');
+        };
+        const selectCard = (action, animate = true) => {
+            active_action = action;
             const signup = action === 'register';
-            track.classList.toggle('signup', signup);
-            loginTab.classList.toggle('active', !signup); signupTab.classList.toggle('active', signup);
-            loginTab.setAttribute('aria-selected', String(!signup)); signupTab.setAttribute('aria-selected', String(signup));
-            host.querySelector('#accountLoginCard').setAttribute('aria-hidden', String(signup));
-            host.querySelector('#accountSignupCard').setAttribute('aria-hidden', String(!signup));
-            loginFields.forEach(field => field.disabled = signup);
-            signupFields.forEach(field => field.disabled = !signup);
-            if (signup) { ++searchVersion; host.querySelector('#accountSuggestions').classList.remove('open'); }
+            dialog.classList.toggle('signup', signup);
+            login_tab.classList.toggle('active', !signup);
+            signup_tab.classList.toggle('active', signup);
+            login_tab.setAttribute('aria-selected', String(!signup));
+            signup_tab.setAttribute('aria-selected', String(signup));
+            login_tab.tabIndex = signup ? -1 : 0;
+            signup_tab.tabIndex = signup ? 0 : -1;
+            login_card.hidden = signup;
+            signup_card.hidden = !signup;
+            login_card.setAttribute('aria-hidden', String(signup));
+            signup_card.setAttribute('aria-hidden', String(!signup));
+            login_fields.forEach(field => field.disabled = signup || busy);
+            signup_fields.forEach(field => field.disabled = !signup || busy);
+            host.querySelector('#accountDialogTitle').textContent = signup ? 'Create your account' : 'Welcome back';
+            host.querySelector('#accountDialogSubtitle').textContent = signup ? 'Keep your apps connected across devices.' : 'Log in to your Techtoby account.';
+            if (signup) clearSuggestions();
+            if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                const card = signup ? signup_card : login_card;
+                card.getAnimations().forEach(animation => animation.cancel());
+                card.animate([{ opacity: 0, transform: 'translateX(' + (signup ? '12px' : '-12px') + ')' }, { opacity: 1, transform: 'translateX(0)' }], { duration: 210, easing: 'ease-out' });
+            }
         };
-        loginTab.onclick = () => selectCard('login');
-        signupTab.onclick = () => selectCard('register');
+        const changeCard = action => {
+            if (busy || active_action === action) return;
+            auth_status.textContent = '';
+            selectCard(action);
+        };
+        login_tab.onclick = () => changeCard('login');
+        signup_tab.onclick = () => changeCard('register');
+        for (const tab of [login_tab, signup_tab]) tab.onkeydown = event => {
+            if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key) || busy) return;
+            event.preventDefault();
+            const action = event.key === 'Home' ? 'login' : event.key === 'End' ? 'register' : active_action === 'login' ? 'register' : 'login';
+            changeCard(action);
+            (action === 'login' ? login_tab : signup_tab).focus();
+        };
+        const openDialog = action => {
+            if (dialog.open || busy) return;
+            clearTimeout(close_timer);
+            dialog.classList.remove('closing');
+            auth_status.textContent = '';
+            form.reset();
+            host.querySelector('#accountLookupStatus').textContent = '';
+            selectCard(action, false);
+            dialog.showModal();
+            (action === 'login' ? login_tab : signup_tab).focus({preventScroll:true});
+        };
+        const closeDialog = () => {
+            if (!dialog.open || busy || dialog.classList.contains('closing')) return;
+            clearSuggestions();
+            dialog.classList.add('closing');
+            const finish = () => {
+                dialog.close();
+                dialog.classList.remove('closing');
+                form.reset();
+                auth_status.textContent = '';
+            };
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish();
+            else close_timer = setTimeout(finish, 180);
+        };
+        host.querySelector('#accountOpenLogin').onclick = () => openDialog('login');
+        host.querySelector('#accountOpenSignup').onclick = () => openDialog('register');
+        host.querySelector('#accountClose').onclick = closeDialog;
+        dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(); });
+        dialog.addEventListener('click', event => {
+            if (event.target !== dialog) return;
+            const rect = dialog.getBoundingClientRect();
+            if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDialog();
+        });
         const input = host.querySelector('#accountLoginUsername');
         input.oninput = () => {
             clearTimeout(searchTimer);
@@ -437,18 +590,29 @@
                 } catch (error) { if (version === searchVersion) message.textContent = error.message; }
             }, 350);
         };
-        host.querySelector('#accountForm').onsubmit = async event => {
+
+        form.onsubmit = async event => {
             event.preventDefault();
-            const action = event.submitter?.value || 'login';
+            if (busy || dialog.classList.contains('closing')) return;
+            const action = active_action;
             if (action === 'login' && Object.keys(snapshot()).length && !confirm('Restore this account’s cloud data on this device? Export any local data you want to keep first.')) return;
-            const buttons = host.querySelectorAll('button');
-            buttons.forEach(b => b.disabled = true);
-            notify(action === 'register' ? 'Creating your account and saving app data…' : 'Logging in and restoring app data…');
             const username = host.querySelector(action === 'login' ? '#accountLoginUsername' : '#accountSignupUsername');
             const password = host.querySelector(action === 'login' ? '#accountLoginPassword' : '#accountSignupPassword');
+            busy = true;
+            clearSuggestions();
+            dialog.setAttribute('aria-busy','true');
+            login_tab.disabled = signup_tab.disabled = host.querySelector('#accountClose').disabled = true;
+            selectCard(action, false);
+            auth_status.textContent = action === 'register' ? 'Creating your account…' : 'Logging in…';
             try { await authenticate(action, username.value.trim(), password.value); }
-            catch (error) { notify(error.message); }
-            finally { buttons.forEach(b => b.disabled = false); password.value = ''; selectCard(action); }
+            catch (error) { auth_status.textContent = error.message; }
+            finally {
+                busy = false;
+                dialog.removeAttribute('aria-busy');
+                login_tab.disabled = signup_tab.disabled = host.querySelector('#accountClose').disabled = false;
+                password.value = '';
+                selectCard(action, false);
+            }
         };
     }
     async function mailRequest(action, options = {}) {
@@ -467,15 +631,16 @@
         document.head.append(script);
     }
     document.addEventListener('DOMContentLoaded', mount);
-    window.addEventListener('online', () => sync().catch(() => {}));
+    window.addEventListener('online', () => { sync().catch(() => {}); refreshAvatar().catch(() => {}); });
     window.addEventListener('storage', event => {
         if (event.key === KEY) {
             let old_token;try{old_token=JSON.parse(event.oldValue||'null')?.token;}catch{}
             if(old_token!==state()?.token)location.reload();
-        }else if(event.key&&!event.key.startsWith('__ttcAccount')){pending_reload=true;schedule();}
+        }else if(event.key === avatarKey(state()?.account?.id)){avatar_memory=null; const cached=cachedAvatar(state()?.account?.id); if(cached)displayAvatar(cached.id,cached.image);}
+        else if(event.key&&!event.key.startsWith('__ttcAccount')){pending_reload=true;schedule();}
     });
     document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') {reloadWhenIdle();sync().catch(()=>{});}
+        if (document.visibilityState === 'visible') {reloadWhenIdle();sync().catch(()=>{});refreshAvatar().catch(()=>{});}
         else if(state()?.token&&!same(snapshot(),state()?.base||{}))sync().catch(()=>{});
     });
     document.addEventListener('focusout',()=>setTimeout(reloadWhenIdle,100));
@@ -483,6 +648,7 @@
         const current = state();
         if (current?.token && !same(snapshot(), current.base || {})) sync().catch(() => {});
     });
+    setInterval(() => refreshAvatar().catch(() => {}), 60000);
     setInterval(() => {
         if (!state()?.token || signing_out) return;
         reloadWhenIdle();
