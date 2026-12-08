@@ -9,8 +9,8 @@
         {
             "title": "Open the Start menu",
             "image": "data/guide/start.webp",
-            "alt": "Start menu showing installed apps and shortcut controls",
-            "description": "Click the Techtoby icon at the bottom left. Search or browse all installed apps. Use + to add an app to the desktop, or the check mark to remove its shortcut. The app stays installed."
+            "alt": "Start menu with app shortcut context menu",
+            "description": "Click the Techtoby icon at the bottom left. Search or browse all installed apps. Right-click an app and select Add to desktop or Remove from desktop. You can also open this menu with Shift+F10. Removing a shortcut does not uninstall the app."
         },
         {
             "title": "Use the taskbar",

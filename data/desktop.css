@@ -33,15 +33,13 @@
 .WinAppRow {display:flex;align-items:stretch;min-height:45px;gap:2px;}
 .WinAppRow a {display:flex;align-items:center;gap:11px;flex:1;min-width:0;color:white;text-decoration:none;padding:7px 8px;font-size:13px;}
 .WinAppRow a span:last-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.WinAppRow button {width:36px;flex:none;background:transparent;border:0;color:#d5d5db;font-size:19px;cursor:pointer;}
-.WinAppRow a:hover,.WinAppRow button:hover,.WinStartGuide:hover {background:#ffffff1a;}
-.WinAppRow button[aria-pressed=true] {color:#9dcaff;}
+.WinAppRow a:hover,.WinStartGuide:hover {background:#ffffff1a;}
 .WinStartGuide {background:none;color:#fff;border:0;text-align:left;padding:12px 8px;margin-top:8px;border-top:1px solid #ffffff20;cursor:pointer;font-size:13px;}
 .WinNoApps {font-size:13px;color:#bbb;padding:16px 8px;}
 .WinSrOnly {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
 .desktop-home .WinSrOnly {display:block;}
 .desktop-home .WinDesktop .WinShortcut[hidden],.WinStartMenu[hidden] {display:none!important;}
-.WinStartButton:focus-visible,.WinPinned a:focus-visible,.WinTray button:focus-visible,.WinAppRow a:focus-visible,.WinAppRow button:focus-visible,.WinStartGuide:focus-visible {outline:2px solid #9dcaff;outline-offset:-2px;}
+.WinStartButton:focus-visible,.WinPinned a:focus-visible,.WinTray button:focus-visible,.WinAppRow a:focus-visible,.WinStartGuide:focus-visible {outline:2px solid #9dcaff;outline-offset:-2px;}
 .GuideCard {background:#f7f7fa;max-height:calc(100dvh - 24px);overflow:auto;}
 .GuideImage {height:clamp(140px,36vh,290px);object-fit:contain;object-position:center;background:#e3e5e9;}
 .GuideDot {border:0;cursor:pointer;}
@@ -98,4 +96,3 @@
 .WinContext button:hover,.WinContext button:focus-visible{background:#dae8ff;outline:none;}
 .WinContext .material-symbols-outlined{font-size:19px;}
 .WinShortcut.selected{background:#3b8edb45;border-color:#a8d8ff;}
-.WinAppRow button .material-symbols-outlined{font-size:20px;}

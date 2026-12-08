@@ -121,10 +121,11 @@
     function endSelection(){if(selection_drag){selection_drag=null;selection.hidden=true;}}
     desktop.addEventListener('pointerup',endSelection);desktop.addEventListener('pointercancel',endSelection);desktop.addEventListener('lostpointercapture',endSelection);
     function menuIcon(name){const span=document.createElement('span');span.className='material-symbols-outlined';span.setAttribute('aria-hidden','true');span.textContent=name;return span;}
-    function closeContext(){context.hidden=true;}
+    let context_origin=null;
+    function closeContext(restore=false){const origin=context_origin;context.hidden=true;context_origin=null;if(restore&&origin?.isConnected)origin.focus({preventScroll:true});}
     context.addEventListener('keydown',event=>{if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key))return;const items=[...context.querySelectorAll('button')];if(!items.length)return;event.preventDefault();const i=items.indexOf(document.activeElement);items[event.key==='Home'?0:event.key==='End'?items.length-1:(i+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();});
-    function showContext(event,actions){
-        context.replaceChildren();for(const [name,label,action] of actions){const button=document.createElement('button');button.type='button';button.setAttribute('role','menuitem');button.append(menuIcon(name),document.createTextNode(label));button.onclick=()=>{closeContext();action();};context.appendChild(button);}
+    function showContext(event,actions,origin=null){
+        context_origin=origin;context.replaceChildren();for(const [name,label,action] of actions){const button=document.createElement('button');button.type='button';button.setAttribute('role','menuitem');button.append(menuIcon(name),document.createTextNode(label));button.onclick=()=>{closeContext();action();};context.appendChild(button);}
         context.hidden=false;context.style.left=Math.max(0,Math.min(event.clientX,innerWidth-context.offsetWidth-4))+'px';context.style.top=Math.max(0,Math.min(event.clientY,innerHeight-48-context.offsetHeight-4))+'px';context.querySelector('button')?.focus({preventScroll:true});
     }
     function restoreShortcuts(){hidden.clear();selected.clear();order=[];positions={};save(key,[]);save(order_key,[]);save(position_key,{});renderDesktop();renderStart();announcement.textContent='All shortcuts restored.';}
@@ -140,16 +141,27 @@
         for(const app of matches){
             const row=document.createElement('div');row.className='WinAppRow';
             const a=link(app,'',true);a.lastChild.className='WinAppLabel';
-            const toggle=document.createElement('button');toggle.type='button';toggle.dataset.shortcutId=app.name;const present=!hidden.has(app.name);
-            toggle.appendChild(menuIcon(present?'check':'add'));toggle.title=present?'Remove from desktop':'Add to desktop';toggle.setAttribute('aria-label',toggle.title+': '+appName(app));toggle.setAttribute('aria-pressed',String(present));
-            toggle.addEventListener('click',()=>toggleShortcut(app,!present,true));
-            row.append(a,toggle);list.appendChild(row);
-            if(app.name===focus_id)toggle.focus({preventScroll:true});
+            a.setAttribute('aria-haspopup','menu');
+            a.setAttribute('aria-keyshortcuts','Shift+F10 ContextMenu');
+            const openAppContext=event=>{
+                event.preventDefault();event.stopPropagation();
+                const present=!hidden.has(app.name);
+                const rect=a.getBoundingClientRect();
+                const point=event.type==='keydown'||(event.clientX===0&&event.clientY===0)?{clientX:rect.left+16,clientY:rect.bottom}:event;
+                showContext(point,[
+                    ['open_in_new','Open',()=>a.click()],
+                    [present?'remove_circle_outline':'add_to_home_screen',present?'Remove from desktop':'Add to desktop',()=>toggleShortcut(app,!present,true)]
+                ],a);
+            };
+            a.addEventListener('contextmenu',openAppContext);
+            a.addEventListener('keydown',event=>{if(event.key==='ContextMenu'||(event.shiftKey&&event.key==='F10'))openAppContext(event);});
+            row.appendChild(a);list.appendChild(row);
+            if(app.name===focus_id)a.focus({preventScroll:true});
         }
         if(!matches.length){const empty=document.createElement('p');empty.className='WinNoApps';empty.textContent='No apps found.';list.appendChild(empty);}
     }
     function toggleShortcut(app,visible,focus=false) {
-        if(visible)hidden.delete(app.name);else hidden.add(app.name);
+        if(visible)hidden.delete(app.name);else{hidden.add(app.name);selected.delete(app.name);}
         save(key,[...hidden]);renderDesktop();renderStart(focus?app.name:null);announcement.textContent=appName(app)+(visible?' added to desktop.':' removed from desktop.');
     }
     window.TechtobyOpenAppPath=path=>{const url=new URL(path,location.href);if(url.origin!==location.origin)return false;const app=apps.find(a=>{const target=new URL(a.path,location.href);return target.pathname===url.pathname||target.pathname+'index.html'===url.pathname;});if(!app)return false;window.TechtobyWindows.open(app,appName(app));return true;};
@@ -163,18 +175,18 @@
         }
     }
     window.addEventListener('techtoby-windows-change',renderPins);
-    function closeStart(restore=false){menu.hidden=true;start_button.setAttribute('aria-expanded','false');if(restore)start_button.focus();}
-    function openStart(){menu.hidden=false;start_button.setAttribute('aria-expanded','true');search.value='';renderStart();search.focus();}
+    function closeStart(restore=false){if(context_origin&&menu.contains(context_origin))closeContext();menu.hidden=true;start_button.setAttribute('aria-expanded','false');if(restore)start_button.focus();}
+    function openStart(){closeContext();menu.hidden=false;start_button.setAttribute('aria-expanded','true');search.value='';renderStart();search.focus();}
     start_button.addEventListener('click',()=>menu.hidden?openStart():closeStart(true));
-    search.addEventListener('input',()=>renderStart());
+    search.addEventListener('input',()=>{closeContext();renderStart();});
     search.addEventListener('keydown',event=>{if(event.key==='Enter'){const first=list.querySelector('a');if(first){event.preventDefault();first.click();}}});
-    document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target)&&!start_button.contains(event.target))closeStart();if(!context.contains(event.target))closeContext();});
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!context.hidden)closeContext();else if(!menu.hidden)closeStart(true);else{selected.clear();paintSelection();}}});
+    document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target)&&!start_button.contains(event.target)&&!context.contains(event.target))closeStart();if(!context.contains(event.target))closeContext();});
+    document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!context.hidden){closeContext(true);event.preventDefault();}else if(!menu.hidden)closeStart(true);else{selected.clear();paintSelection();}}});
     document.getElementById('winRestoreApps').onclick=restoreShortcuts;
     document.getElementById('winStartGuide').onclick=guide;
     function updateClock(){const now=new Date();document.getElementById('winTime').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('winDate').textContent=now.toLocaleDateString();}
     updateClock();setInterval(updateClock,15000);
-    function refreshPreferences(){hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();}
+    function refreshPreferences(){closeContext();hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();}
     window.addEventListener('storage',event=>{if(event.key===key||event.key===order_key||event.key===position_key||event.key==='placeAnywhere')refreshPreferences();});
     window.addEventListener('techtoby-shell-refresh',refreshPreferences);
     async function init(){try{const response=await fetch('manifest.json');if(!response.ok)throw Error('Apps unavailable');const data=await response.json();apps=data.apps||[];hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();renderPins();}catch{desktop.textContent='Unable to load apps. Refresh to try again.';}}
