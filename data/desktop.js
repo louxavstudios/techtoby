@@ -171,7 +171,7 @@
     document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target)&&!start_button.contains(event.target))closeStart();if(!context.contains(event.target))closeContext();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!context.hidden)closeContext();else if(!menu.hidden)closeStart(true);else{selected.clear();paintSelection();}}});
     document.getElementById('winRestoreApps').onclick=restoreShortcuts;
-    document.getElementById('winGuideButton').onclick=guide;document.getElementById('winStartGuide').onclick=guide;
+    document.getElementById('winStartGuide').onclick=guide;
     function updateClock(){const now=new Date();document.getElementById('winTime').textContent=now.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});document.getElementById('winDate').textContent=now.toLocaleDateString();}
     updateClock();setInterval(updateClock,15000);
     function refreshPreferences(){hidden=new Set(read(key));order=read(order_key);positions=readPositions();renderDesktop();renderStart();}

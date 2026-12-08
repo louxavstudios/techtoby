@@ -25,12 +25,11 @@
         else{record.restore={...record.rect};record.maximized=true;record.element.classList.add('WinMaximized');const b=bounds();place(record,{x:0,y:0,width:b.width,height:b.height});}
         record.max_button.replaceChildren(icon(record.maximized?'filter_none':'crop_square'));record.max_button.title=record.maximized?'Restore window':'Maximize window';record.max_button.setAttribute('aria-label',record.max_button.title);focus(record);
     }
-    function minimize(record){if(document.fullscreenElement===record.element)document.exitFullscreen?.().catch(()=>{});record.minimized=true;record.element.hidden=true;record.element.classList.remove('WinWindowActive');if(active===record.id)pickActive();else notify();}
-    function close(record){if(document.fullscreenElement===record.element)document.exitFullscreen?.().catch(()=>{});record.element.remove();records.delete(record.id);if(active===record.id)pickActive();else notify();}
-    function fullscreen(record){if(document.fullscreenElement===record.element){document.exitFullscreen?.().catch(()=>{});return;}if(record.element.requestFullscreen)record.element.requestFullscreen().catch(()=>{if(!record.maximized)maximize(record);});else if(!record.maximized)maximize(record);}
+    function minimize(record){record.minimized=true;record.element.hidden=true;record.element.classList.remove('WinWindowActive');if(active===record.id)pickActive();else notify();}
+    function close(record){record.element.remove();records.delete(record.id);if(active===record.id)pickActive();else notify();}
     function button(label,name,handler){const b=document.createElement('button');b.type='button';b.title=label;b.setAttribute('aria-label',label);b.appendChild(icon(name));b.addEventListener('click',handler);return b;}
     function pointerOperation(event,record,edge){
-        if(event.button!==0||record.maximized||document.fullscreenElement===record.element)return;
+        if(event.button!==0||record.maximized)return;
         event.preventDefault();focus(record);
         const target=event.currentTarget,start_x=event.clientX,start_y=event.clientY,initial={...record.rect};
         target.setPointerCapture(event.pointerId);host.classList.add('WinInteracting');
@@ -57,10 +56,10 @@
         const brand=document.createElement('img');brand.src=app.icon||'';brand.alt='';
         const caption=document.createElement('span');caption.className='WinWindowTitle';caption.textContent=title;
         const controls=document.createElement('div');controls.className='WinWindowControls';
-        const frame=document.createElement('iframe');frame.className='WinFrame';frame.title=title;frame.allowFullscreen=true;
+        const frame=document.createElement('iframe');frame.className='WinFrame';frame.title=title;
         const record={id:app.name,app,element,frame,minimized:false,maximized:false,rect:null,restore:null};
-        const min_button=button('Minimize window','remove',()=>minimize(record)),max_button=button('Maximize window','crop_square',()=>maximize(record)),full_button=button('Fullscreen','fullscreen',()=>fullscreen(record)),close_button=button('Close window','close',()=>close(record));close_button.classList.add('WinCloseWindow');record.max_button=max_button;
-        controls.append(min_button,max_button,full_button,close_button);header.append(brand,caption,controls);element.append(header,frame);
+        const min_button=button('Minimize window','remove',()=>minimize(record)),max_button=button('Maximize window','crop_square',()=>maximize(record)),close_button=button('Close window','close',()=>close(record));close_button.classList.add('WinCloseWindow');record.max_button=max_button;
+        controls.append(min_button,max_button,close_button);header.append(brand,caption,controls);element.append(header,frame);
         header.addEventListener('pointerdown',event=>{if(!event.target.closest('button'))pointerOperation(event,record,'move');});
         header.addEventListener('dblclick',event=>{if(!event.target.closest('button'))maximize(record);});
         element.addEventListener('pointerdown',()=>focus(record));
