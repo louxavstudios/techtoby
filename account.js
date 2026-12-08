@@ -358,7 +358,21 @@
             finally { buttons.forEach(b => b.disabled = false); password.value = ''; selectCard(action); }
         };
     }
-    window.TechtobyAccount = { sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, current: () => state()?.account || null };
+    async function mailRequest(action, options = {}) {
+        if (!/^(summary|list|message|send|update)(\?|$)/.test(action)) throw new Error('Unsupported mail action');
+        const current = state();
+        if (!current?.token) throw new Error('Log in to use Mail');
+        const result = await request('mail/' + action, options, current.token);
+        if (state()?.token !== current.token) throw new Error('Account changed');
+        return result;
+    }
+    window.TechtobyAccount = { sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
+    if (document.currentScript?.src) {
+        const script = document.createElement('script');
+        script.src = new URL('mail/notifications.js', document.currentScript.src).href;
+        script.async = true;
+        document.head.append(script);
+    }
     document.addEventListener('DOMContentLoaded', mount);
     window.addEventListener('online', () => sync().catch(() => {}));
     window.addEventListener('storage', event => {
