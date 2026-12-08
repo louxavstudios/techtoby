@@ -47,6 +47,17 @@
     .MailSystemNav .material-symbols-outlined{font-size:23px;pointer-events:none}
 }
 html.ttc-embedded .MailSystemNav{display:none!important}
+/* Picture attachments share the scrollable compose area, not the fixed action footer. */
+.PictureGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(105px,1fr));gap:8px;margin:10px 0}
+.PictureCard{position:relative;min-width:0;overflow:hidden;border:1px solid var(--border);border-radius:8px;background:white}
+.PictureCard img{display:block;width:100%;height:100px;object-fit:cover;background:#e9edf3}
+.PictureCard .PictureName{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 8px;color:var(--ink);font-size:11px}
+.PictureCard a{text-decoration:none;color:inherit}
+.PictureRemove{position:absolute;top:4px;right:4px;width:32px;height:32px;display:grid;place-items:center;background:#20242cdb;color:white;border:0;border-radius:50%;cursor:pointer}
+.PictureHeading{font-weight:600;font-size:13px;margin:16px 0 4px}
+#attach-picture{margin-right:auto}
+#picture-hint{overflow-wrap:anywhere}
+@media(max-width:390px){.AttachmentLabel{display:none}#attach-picture{min-width:44px}}
 @media(prefers-reduced-motion:reduce){#compose-overlay .Compose{animation:none}}
 </style>
 </head>
@@ -65,7 +76,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
 <section class="ReadingPane"><div class="ListToolbar MobileBack"><button class="Btn" id="back"><span class="material-symbols-outlined">arrow_back</span> Back to mail</button></div><article class="ReadingBody" id="reader"><div class="Empty">Select an email to read it.</div></article></section>
 </main>
 </div>
-<div class="Overlay" id="compose-overlay" hidden><form class="Compose" id="compose-form" role="dialog" aria-modal="true" aria-labelledby="compose-title"><div class="ComposeHeader"><span id="compose-title">New message</span><div class="Spacer"></div><button class="Btn" id="close-compose" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div><div class="ComposeFields" id="compose-fields"><div class="Field"><label for="to">To</label><input id="to" placeholder="username@techtoby.corp" required maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="to-suggestions" role="listbox" aria-label="To address suggestions" hidden></div><div class="RecipientStatus" id="to-lookup-status" role="status" hidden></div></div><div class="Field"><label for="cc">Cc (optional)</label><input id="cc" placeholder="Separate recipients with commas" maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="cc-suggestions" role="listbox" aria-label="Cc address suggestions" hidden></div><div class="RecipientStatus" id="cc-lookup-status" role="status" hidden></div></div><div class="Field"><label for="subject">Subject</label><input id="subject" maxlength="200"></div><div class="Field"><label for="body">Message</label><textarea id="body" required maxlength="20000"></textarea></div><p class="Hint">Internal Techtoby mail only. Use Roblox usernames or @techtoby.corp addresses. Recipients must have registered accounts. Up to 10 recipients per message.</p></div><footer class="ComposeFooter"><div class="Status" id="compose-status" role="status"></div><div class="ComposeActions"><button class="Btn" type="button" id="discard">Discard</button><button class="Btn primary" id="send" type="submit"><span class="material-symbols-outlined">send</span> Send</button></div></footer></form></div>
+<div class="Overlay" id="compose-overlay" hidden><form class="Compose" id="compose-form" role="dialog" aria-modal="true" aria-labelledby="compose-title"><div class="ComposeHeader"><span id="compose-title">New message</span><div class="Spacer"></div><button class="Btn" id="close-compose" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div><div class="ComposeFields" id="compose-fields"><div class="Field"><label for="to">To</label><input id="to" placeholder="username@techtoby.corp" required maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="to-suggestions" role="listbox" aria-label="To address suggestions" hidden></div><div class="RecipientStatus" id="to-lookup-status" role="status" hidden></div></div><div class="Field"><label for="cc">Cc (optional)</label><input id="cc" placeholder="Separate recipients with commas" maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="cc-suggestions" role="listbox" aria-label="Cc address suggestions" hidden></div><div class="RecipientStatus" id="cc-lookup-status" role="status" hidden></div></div><div class="Field"><label for="subject">Subject</label><input id="subject" maxlength="200"></div><div class="Field"><label for="body">Message</label><textarea id="body" maxlength="20000"></textarea></div><div id="compose-pictures" class="PictureGrid" aria-label="Attached pictures" hidden></div><p class="Hint" id="picture-hint" hidden>Pictures are uploaded to the public Techtoby asset CDN. Anyone with the asset URL can view them. Do not attach private images.</p><p class="Hint">Internal Techtoby mail only. Use Roblox usernames or @techtoby.corp addresses. Recipients must have registered accounts. Up to 10 recipients per message.</p></div><footer class="ComposeFooter"><div class="Status" id="compose-status" role="status"></div><div class="ComposeActions"><button class="Btn" type="button" id="attach-picture" aria-label="Attach pictures" title="Attach pictures"><span class="material-symbols-outlined" aria-hidden="true">attach_file</span><span class="AttachmentLabel">Pictures</span></button><input id="picture-files" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden><button class="Btn" type="button" id="discard">Discard</button><button class="Btn primary" id="send" type="submit"><span class="material-symbols-outlined">send</span> Send</button></div></footer></form></div>
 <nav class="TtcSystemTaskbar MailSystemNav" aria-label="Mobile navigation">
 <a href="../" id="mail-nav-back" aria-label="Back"><span class="material-symbols-outlined" aria-hidden="true">arrow_back_ios_new</span></a>
 <a href="../" aria-label="Home"><span class="material-symbols-outlined" aria-hidden="true">home</span></a>
@@ -94,7 +105,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
             const top=node('div','MessageTop');
             if(!m.read&&m.direction==='inbox')top.append(node('span','Dot'));
             top.append(node('span','Sender',m.direction==='sent'?'To: '+m.to.join(', '):m.from),node('span','Time',new Date(m.created).toLocaleDateString()));
-            b.append(top,node('div','Subject',m.subject||'(No subject)'),node('div','Preview',m.preview));b.onclick=()=>openMessage(m.id);host.append(b);
+            b.append(top,node('div','Subject',m.subject||'(No subject)'),node('div','Preview',(m.attachments?.length?m.attachments.length+' picture'+(m.attachments.length===1?'':'s')+' · ':'')+(m.preview||'')));b.onclick=()=>openMessage(m.id);host.append(b);
         }
         $('more').hidden=!cursor;
     }
@@ -125,6 +136,49 @@ html.ttc-embedded .MailSystemNav{display:none!important}
             }
         }catch(error){if(version===reader_version)$('reader').replaceChildren(node('div','Empty',error.message));}
     }
+    const picture_types={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'};
+    const max_pictures=5,max_picture_bytes=5*1024*1024;
+    let pictures=[],selecting_pictures=false;
+    function validPictureUrl(url){return typeof url==='string'&&/^https:\/\/cdn\.dummtoby\.network\/assets\/[1-9]\d{0,14}\.(png|jpg|jpeg|webp|gif)$/.test(url);}
+    function pictureCard(picture,index=null){
+        const card=node('div','PictureCard'),image=node('img');image.alt=picture.name||'Attached picture';image.src=picture.preview||picture.url;image.loading='lazy';image.decoding='async';image.referrerPolicy='no-referrer';
+        const caption=node('span','PictureName',picture.name||'Picture');caption.title=caption.textContent;
+        if(index===null){const link=node('a');link.href=picture.url;link.target='_blank';link.rel='noopener noreferrer';link.append(image,caption);card.append(link);}
+        else{card.append(image,caption);const remove=button('','close',()=>{if(sending||selecting_pictures)return;const removed=pictures.splice(index,1)[0];if(removed?.preview)URL.revokeObjectURL(removed.preview);renderPictures();},'PictureRemove');remove.className='PictureRemove';remove.setAttribute('aria-label','Remove '+caption.textContent);remove.disabled=sending||selecting_pictures;card.append(remove);}
+        return card;
+    }
+    function renderPictures(){
+        const grid=$('compose-pictures');grid.replaceChildren(...pictures.map((p,i)=>pictureCard(p,i)));grid.hidden=!pictures.length;
+        $('picture-hint').hidden=!pictures.length;
+        $('attach-picture').disabled=sending||selecting_pictures||pictures.length>=max_pictures;
+        $('send').disabled=sending||selecting_pictures;
+    }
+    function clearPictures(){for(const p of pictures)if(p.preview)URL.revokeObjectURL(p.preview);pictures=[];$('picture-files').value='';renderPictures();}
+    async function addPictures(files){
+        if(sending||selecting_pictures)return;
+        selecting_pictures=true;renderPictures();const errors=[];
+        try{for(const file of files){
+            if(pictures.length>=max_pictures){errors.push('Up to 5 pictures per message.');break;}
+            if(!picture_types[file.type]||!file.size||file.size>max_picture_bytes){errors.push(file.name+': choose a PNG, JPEG, WebP or GIF up to 5 MB.');continue;}
+            const preview=URL.createObjectURL(file);
+            try{const image=new Image();image.src=preview;await image.decode();pictures.push({file,preview,name:file.name.slice(0,120),url:null});}
+            catch{URL.revokeObjectURL(preview);errors.push(file.name+': invalid image.');}
+        }}finally{selecting_pictures=false;renderPictures();$('compose-status').textContent=errors.join(' ');}
+    }
+    $('attach-picture').onclick=()=>$('picture-files').click();
+    $('picture-files').onchange=event=>{const files=[...event.target.files];event.target.value='';addPictures(files);};
+    async function uploadPictures(){
+        for(let i=0;i<pictures.length;i++){
+            const picture=pictures[i];if(validPictureUrl(picture.url))continue;
+            $('compose-status').textContent='Uploading picture '+(i+1)+' of '+pictures.length+'…';
+            const extension=picture_types[picture.file.type];
+            const response=await fetch('https://api.louxav.com/assets?cdn=techtoby&extension='+extension,{method:'POST',headers:{'Content-Type':picture.file.type},body:picture.file,signal:AbortSignal.timeout(60000)});
+            const result=await response.json().catch(()=>({}));
+            if(!response.ok||!validPictureUrl(result.url))throw Error(result.error||'Picture upload failed. Try again.');
+            picture.url=result.url;
+        }
+        return pictures.map(p=>({url:p.url,name:p.name}));
+    }
     function renderReader(){
         const m=selected;if(!m)return;
         const host=$('reader');host.replaceChildren(node('h1','',m.subject||'(No subject)'));
@@ -139,6 +193,8 @@ html.ttc-embedded .MailSystemNav{display:none!important}
             actions.append(button('Reply','reply',()=>composeFrom('reply',m)),button('Reply all','reply_all',()=>composeFrom('all',m)),button('Forward','forward',()=>composeFrom('forward',m)),button(m.read?'Mark unread':'Mark read','mark_email_unread',()=>update(m.read?'unread':'read')),button('Delete','delete',()=>update('trash'),'danger'));
         }
         host.append(actions,node('div','MessageText',m.body||''));
+        const attachments=(m.attachments||[]).filter(p=>validPictureUrl(p.url));
+        if(attachments.length){const grid=node('div','PictureGrid');attachments.forEach(p=>grid.append(pictureCard(p)));host.append(node('div','PictureHeading',attachments.length+' picture'+(attachments.length===1?'':'s')),grid);}
     }
     async function update(action){
         const id=selected?.id;if(!id)return;
@@ -148,7 +204,14 @@ html.ttc-embedded .MailSystemNav{display:none!important}
             await loadList();refreshSummary();
         }catch(error){toast(error.message);}
     }
-    function parseAddresses(value){return [...new Set(value.split(/[,;\s]+/).map(s=>s.trim().toLowerCase()).filter(Boolean))];}
+    function parseAddresses(value){
+        const normalized=value.normalize('NFKC').replace(/[\u200B-\u200D\uFEFF]/g,'').replace(/\s*@\s*/g,'@').replace(/\s*\.\s*/g,'.');
+        const tokens=normalized.split(/[,;\n]+/).flatMap(part=>{
+            const bracket=/^\s*[^<>]*<([^<>]+)>\s*$/.exec(part);
+            return bracket?[bracket[1]]:part.trim().split(/\s+/);
+        });
+        return [...new Set(tokens.map(s=>s.trim().toLowerCase()).filter(Boolean))];
+    }
     // Locate only the recipient being edited; preserve all other addresses.
     function recipientToken(value,caret){
         let start=caret,end=caret;
@@ -259,7 +322,8 @@ html.ttc-embedded .MailSystemNav{display:none!important}
     window.addEventListener('resize',scheduleComposeResize);
     compose_fields.addEventListener('focusin',scheduleComposeResize);
     function openCompose(data={}){
-        if(sending)return;
+        if(sending||selecting_pictures)return;
+        clearPictures();pictures=(data.attachments||[]).filter(p=>validPictureUrl(p.url)).slice(0,max_pictures).map(p=>({url:p.url,name:p.name||'Picture'}));renderPictures();
         closeRecipientSuggestions();
         $('to').value=(data.to||[]).join(', ');$('cc').value=(data.cc||[]).join(', ');$('subject').value=data.subject||'';$('body').value=data.body||'';$('compose-status').textContent='';
         request_id=crypto.randomUUID();compose_overlay.hidden=false;compose_fields.scrollTop=0;resizeCompose();
@@ -274,23 +338,28 @@ html.ttc-embedded .MailSystemNav{display:none!important}
             if(mode==='all'){to=[...new Set([...to,...m.to])].filter(a=>a!==own_address);cc=[...new Set(m.cc)].filter(a=>a!==own_address&&!to.includes(a));}
         }
         const quote='\n\n'+(mode==='forward'?'---------- Forwarded message ----------':'---------- Original message ----------')+'\nFrom: '+m.from+'\nTo: '+m.to.join(', ')+(m.cc.length?'\nCc: '+m.cc.join(', '):'')+'\nDate: '+date(m.created)+'\nSubject: '+m.subject+'\n\n'+m.body;
-        openCompose({to,cc,subject,body:quote.slice(0,20000)});
+        openCompose({to,cc,subject,body:quote.slice(0,20000),attachments:mode==='forward'?m.attachments:[]});
     }
     function closeCompose(force=false){
-        if(sending&&!force)return;
-        if(!force&&['to','cc','subject','body'].some(id=>$(id).value.trim())&&!confirm('Discard this unsent message?'))return;
-        closeRecipientSuggestions();if(compose_fields.contains(document.activeElement))document.activeElement.blur();compose_overlay.hidden=true;cancelAnimationFrame(compose_viewport_frame);
+        if((sending||selecting_pictures)&&!force)return;
+        if(!force&&(pictures.length||['to','cc','subject','body'].some(id=>$(id).value.trim()))&&!confirm('Discard this unsent message?'))return;
+        closeRecipientSuggestions();if(compose_fields.contains(document.activeElement))document.activeElement.blur();compose_overlay.hidden=true;cancelAnimationFrame(compose_viewport_frame);clearPictures();
     }
     $('compose-form').onsubmit=async event=>{
-        event.preventDefault();if(sending)return;
+        event.preventDefault();if(sending||selecting_pictures)return;
         const to=parseAddresses($('to').value),cc=parseAddresses($('cc').value),body=$('body').value;
-        if(!to.length||!body.trim()){$('compose-status').textContent='Enter at least one recipient and a message.';return;}
-        closeRecipientSuggestions();sending=true;$('send').disabled=true;$('compose-status').textContent='Sending…';
+        if(!to.length||(!body.trim()&&!pictures.length)){$('compose-status').textContent='Enter at least one recipient and a message or picture.';return;}
+        for(const [label,addresses] of [['To',to],['Cc',cc]]){
+            const invalid=addresses.find(value=>!(/^[a-z0-9_]{3,20}(?:@techtoby\.corp)?$/.test(value)));
+            if(invalid){$('compose-status').textContent=label+' address is invalid: '+invalid+'. Use a Roblox username or username@techtoby.corp.';return;}
+        }
+        closeRecipientSuggestions();sending=true;renderPictures();$('compose-status').textContent='Sending…';
         try{
-            await post('send',{requestId:request_id,to,cc,subject:$('subject').value,body});
+            const attachments=await uploadPictures();$('compose-status').textContent='Sending…';
+            await post('send',{requestId:request_id,to,cc,subject:$('subject').value,body,attachments});
             closeCompose(true);toast('Message sent.');setFolder('sent');refreshSummary();
         }catch(error){$('compose-status').textContent=error.message;}
-        finally{sending=false;$('send').disabled=false;}
+        finally{sending=false;renderPictures();}
     };
     $('close-compose').onclick=$('discard').onclick=()=>closeCompose();
     $('compose-overlay').onclick=e=>{if(e.target===$('compose-overlay'))closeCompose();};
