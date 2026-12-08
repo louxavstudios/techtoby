@@ -13,7 +13,33 @@
 @media(max-width:650px){body{padding:7px 7px calc(7px + env(safe-area-inset-bottom));gap:6px}.Topbar{padding:7px}.Identity{max-width:38vw}.Topbar .Btn{padding:7px}.Topbar .Btn .Label{display:none}.Layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:6px}.Folders{flex-direction:row;align-items:center;overflow:auto;padding:5px;gap:4px;flex-wrap:nowrap}.Folders .Btn.primary{margin:0;padding:7px}.Folder{padding:8px;white-space:nowrap;flex:none}.Workspace{grid-template-columns:1fr}.ListPane{border-right:0}.ReadingPane{display:none}.Workspace.reading .ListPane{display:none}.Workspace.reading .ReadingPane{display:flex}.MobileBack{display:inline-flex}.ReadingBody{padding:12px}.ReaderActions{gap:5px}.ReaderActions .Btn{font-size:12px}.Overlay{align-items:end;padding:0}.Compose{border-radius:12px 12px 0 0;max-height:94dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom));animation:SlideIn .2s ease-out}.Field input,.Field textarea,.Search{font-size:16px}.Field textarea{min-height:150px}}@keyframes SlideIn{from{transform:translateY(100%)}to{transform:translateY(0)}}@media(prefers-reduced-motion:reduce){.Compose{animation:none}}
 /* Address suggestions stay within the scrollable compose form. */
 .RecipientSuggestions{display:grid;gap:2px;padding:4px;background:#fff;border:1px solid #cdd2da;border-radius:7px;max-height:176px;overflow:auto;overscroll-behavior:contain}.RecipientOption{display:flex;align-items:center;gap:8px;min-height:35px;padding:6px 8px;border:0;border-radius:5px;background:transparent;text-align:left;color:var(--ink);font-size:12px;overflow-wrap:anywhere}.RecipientOption:hover,.RecipientOption.active{background:#e3e9f4;color:var(--accent)}.RecipientOption .material-symbols-outlined{color:var(--muted);flex:none;font-size:17px}.RecipientStatus{color:var(--muted);font-size:11px;padding:3px 5px;line-height:1.4}
- .TtcSystemTaskbar{display:none}@media(max-width:768px){html:not(.ttc-embedded) body{padding-bottom:calc(63px + env(safe-area-inset-bottom))}} </style>
+ .TtcSystemTaskbar{display:none}@media(max-width:768px){html:not(.ttc-embedded) body{padding-bottom:calc(63px + env(safe-area-inset-bottom))}} 
+/* Keep compose actions outside the scrolling fields and above system navigation. */
+#compose-overlay{z-index:1000000;inset:auto;top:var(--compose-top,0px);left:var(--compose-left,0px);width:var(--compose-width,100%);height:var(--compose-height,100%);min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
+#compose-overlay .Compose{display:flex;flex-direction:column;min-height:0;max-height:100%;overflow:hidden;padding:0}
+.ComposeHeader{flex:none;padding:12px 14px;margin:0;border-bottom:1px solid var(--border)}
+.ComposeFields{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 14px 4px;scroll-padding:12px;-webkit-overflow-scrolling:touch}
+.ComposeFooter{flex:none;min-width:0;padding:8px 14px 12px;border-top:1px solid var(--border);background:var(--surface)}
+.ComposeFooter .Status{max-height:44px;overflow:auto;overflow-wrap:anywhere}
+.ComposeFooter .Status:empty{display:none}
+.ComposeFooter .ComposeActions{align-items:center}
+@media(max-width:768px),(pointer:coarse){
+    #compose-overlay{padding:0;align-items:end}
+    #compose-overlay .Compose{width:100%;max-width:640px;border-radius:12px 12px 0 0}
+    .ComposeHeader{padding:8px 12px}
+    .ComposeFields{padding:10px 12px 4px}
+    .ComposeFooter{padding:8px 12px max(10px,env(safe-area-inset-bottom))}
+    .ComposeFooter .ComposeActions .Btn{min-height:44px}
+    .ComposeFooter #send{flex:1;max-width:240px}
+    .ComposeFields .Field input,.ComposeFields .Field textarea{font-size:16px}
+    .ComposeFields .Field textarea{min-height:120px}
+    #compose-overlay.keyboard-open .ComposeFooter{padding-bottom:8px}
+    #compose-overlay.keyboard-open .ComposeHeader{padding-top:5px;padding-bottom:5px}
+    #compose-overlay.keyboard-open .ComposeFields .Field textarea{min-height:100px}
+    #compose-overlay.keyboard-open .RecipientSuggestions{max-height:96px}
+}
+@media(prefers-reduced-motion:reduce){#compose-overlay .Compose{animation:none}}
+</style>
 </head>
 <body>
 <header class="Topbar"><img class="BrandIcon" src="https://cdn.dummtoby.network/dump/mail.webp" alt=""><div><div class="Brand">Mail</div><div class="Identity" id="identity">Guest</div></div><div class="Spacer"></div><button class="Btn" id="alerts" title="Enable mail alerts"><span class="material-symbols-outlined">notifications</span><span class="Label">Alerts</span></button><a class="Btn" href="../" title="Home" aria-label="Home"><span class="material-symbols-outlined">home</span></a></header>
@@ -30,7 +56,7 @@
 <section class="ReadingPane"><div class="ListToolbar MobileBack"><button class="Btn" id="back"><span class="material-symbols-outlined">arrow_back</span> Back to mail</button></div><article class="ReadingBody" id="reader"><div class="Empty">Select an email to read it.</div></article></section>
 </main>
 </div>
-<div class="Overlay" id="compose-overlay" hidden><form class="Compose" id="compose-form" role="dialog" aria-modal="true" aria-labelledby="compose-title"><div class="ComposeHeader"><span id="compose-title">New message</span><div class="Spacer"></div><button class="Btn" id="close-compose" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div><div class="Field"><label for="to">To</label><input id="to" placeholder="username@techtoby.corp" required maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="to-suggestions" role="listbox" aria-label="To address suggestions" hidden></div><div class="RecipientStatus" id="to-lookup-status" role="status" hidden></div></div><div class="Field"><label for="cc">Cc (optional)</label><input id="cc" placeholder="Separate recipients with commas" maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="cc-suggestions" role="listbox" aria-label="Cc address suggestions" hidden></div><div class="RecipientStatus" id="cc-lookup-status" role="status" hidden></div></div><div class="Field"><label for="subject">Subject</label><input id="subject" maxlength="200"></div><div class="Field"><label for="body">Message</label><textarea id="body" required maxlength="20000"></textarea></div><p class="Hint">Internal Techtoby mail only. Use Roblox usernames or @techtoby.corp addresses. Recipients must have registered accounts. Up to 10 recipients per message.</p><div class="Status" id="compose-status" role="status"></div><div class="ComposeActions"><button class="Btn" type="button" id="discard">Discard</button><button class="Btn primary" id="send" type="submit"><span class="material-symbols-outlined">send</span> Send</button></div></form></div>
+<div class="Overlay" id="compose-overlay" hidden><form class="Compose" id="compose-form" role="dialog" aria-modal="true" aria-labelledby="compose-title"><div class="ComposeHeader"><span id="compose-title">New message</span><div class="Spacer"></div><button class="Btn" id="close-compose" type="button" aria-label="Close"><span class="material-symbols-outlined">close</span></button></div><div class="ComposeFields" id="compose-fields"><div class="Field"><label for="to">To</label><input id="to" placeholder="username@techtoby.corp" required maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="to-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="to-suggestions" role="listbox" aria-label="To address suggestions" hidden></div><div class="RecipientStatus" id="to-lookup-status" role="status" hidden></div></div><div class="Field"><label for="cc">Cc (optional)</label><input id="cc" placeholder="Separate recipients with commas" maxlength="500" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="cc-suggestions" autocapitalize="off" spellcheck="false"><div class="RecipientSuggestions" id="cc-suggestions" role="listbox" aria-label="Cc address suggestions" hidden></div><div class="RecipientStatus" id="cc-lookup-status" role="status" hidden></div></div><div class="Field"><label for="subject">Subject</label><input id="subject" maxlength="200"></div><div class="Field"><label for="body">Message</label><textarea id="body" required maxlength="20000"></textarea></div><p class="Hint">Internal Techtoby mail only. Use Roblox usernames or @techtoby.corp addresses. Recipients must have registered accounts. Up to 10 recipients per message.</p></div><footer class="ComposeFooter"><div class="Status" id="compose-status" role="status"></div><div class="ComposeActions"><button class="Btn" type="button" id="discard">Discard</button><button class="Btn primary" id="send" type="submit"><span class="material-symbols-outlined">send</span> Send</button></div></footer></form></div>
 <nav class="TtcSystemTaskbar" aria-label="Mobile navigation"><button type="button" aria-label="Back" onclick="history.length>1?history.back():location.href='../'"><span class="material-symbols-outlined" aria-hidden="true">arrow_back_ios_new</span></button><button type="button" aria-label="Home" onclick="location.href='../'"><span class="material-symbols-outlined" aria-hidden="true">home</span></button><button type="button" aria-label="Opened apps" onclick="location.href='../#opened-apps'"><span class="material-symbols-outlined" aria-hidden="true">select_window</span></button></nav>
 <div class="Toast" id="toast" role="status" hidden></div>
 <script>
@@ -191,11 +217,40 @@
     }
     function closeRecipientSuggestions(){recipient_controls.forEach(control=>control.close());}
     recipient_controls.push(bindRecipientAutocomplete('to'),bindRecipientAutocomplete('cc'));
+    const compose_overlay=$('compose-overlay'),compose_fields=$('compose-fields');
+    let compose_viewport_frame=0;
+    function resizeCompose(){
+        if(compose_overlay.hidden)return;
+        const viewport=window.visualViewport;
+        const height=viewport?.height||window.innerHeight,width=viewport?.width||window.innerWidth;
+        compose_overlay.style.setProperty('--compose-height',Math.max(1,height)+'px');
+        compose_overlay.style.setProperty('--compose-width',Math.max(1,width)+'px');
+        compose_overlay.style.setProperty('--compose-top',(viewport?.offsetTop||0)+'px');
+        compose_overlay.style.setProperty('--compose-left',(viewport?.offsetLeft||0)+'px');
+        compose_overlay.classList.toggle('keyboard-open',window.innerHeight-height>100);
+    }
+    function scheduleComposeResize(){
+        if(compose_overlay.hidden)return;
+        cancelAnimationFrame(compose_viewport_frame);
+        compose_viewport_frame=requestAnimationFrame(()=>{
+            resizeCompose();
+            const field=document.activeElement;
+            if(!compose_fields.contains(field)||!field.matches('input,textarea'))return;
+            const visible=compose_fields.getBoundingClientRect(),rect=field.getBoundingClientRect();
+            if(rect.top<visible.top)compose_fields.scrollTop+=rect.top-visible.top-8;
+            else if(rect.bottom>visible.bottom)compose_fields.scrollTop+=Math.min(rect.bottom-visible.bottom+8,Math.max(0,rect.top-visible.top-8));
+        });
+    }
+    window.visualViewport?.addEventListener('resize',scheduleComposeResize);
+    window.visualViewport?.addEventListener('scroll',scheduleComposeResize);
+    window.addEventListener('resize',scheduleComposeResize);
+    compose_fields.addEventListener('focusin',scheduleComposeResize);
     function openCompose(data={}){
         if(sending)return;
         closeRecipientSuggestions();
         $('to').value=(data.to||[]).join(', ');$('cc').value=(data.cc||[]).join(', ');$('subject').value=data.subject||'';$('body').value=data.body||'';$('compose-status').textContent='';
-        request_id=crypto.randomUUID();$('compose-overlay').hidden=false;(data.to?.length?$('body'):$('to')).focus();
+        request_id=crypto.randomUUID();compose_overlay.hidden=false;compose_fields.scrollTop=0;resizeCompose();
+        (data.to?.length?$('body'):$('to')).focus({preventScroll:true});scheduleComposeResize();
     }
     function composeFrom(mode,m){
         const prefix=mode==='forward'?'Fwd: ':'Re: ';
@@ -211,7 +266,7 @@
     function closeCompose(force=false){
         if(sending&&!force)return;
         if(!force&&['to','cc','subject','body'].some(id=>$(id).value.trim())&&!confirm('Discard this unsent message?'))return;
-        closeRecipientSuggestions();$('compose-overlay').hidden=true;
+        closeRecipientSuggestions();if(compose_fields.contains(document.activeElement))document.activeElement.blur();compose_overlay.hidden=true;cancelAnimationFrame(compose_viewport_frame);
     }
     $('compose-form').onsubmit=async event=>{
         event.preventDefault();if(sending)return;
