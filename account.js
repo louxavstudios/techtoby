@@ -85,6 +85,8 @@
     }
     function editingNow(){
         if (/\/mail\/(?:index\.html)?$/.test(location.pathname))return false;
+        // Keep a Business Manager form alive while syncing, including when its Save button has focus.
+        if (document.getElementById('businessEditView')?.getClientRects().length) return true;
         return !!(document.activeElement?.matches?.('input:not([type=button]):not([type=submit]),textarea,select,[contenteditable="true"]') ||
             document.querySelector('.ModalOverlay.active,.ModalOverlay.open,.Modal.open,[role="dialog"][aria-modal="true"]:not([hidden])'));
     }

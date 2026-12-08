@@ -2,7 +2,7 @@
 <html lang="en">
 
 <head>
-    <script src="../account.js?v=1.86"></script>
+    <script src="../account.js?v=1.87"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bloxburg Business Manager</title>
@@ -3946,15 +3946,16 @@
                         <button class="GTextBtn danger BusinessDeleteBtn" onclick="deleteActiveBusiness()" title="Delete business"><span class="material-symbols-outlined">delete</span><span>Delete</span></button>
                     </div>
                     <div id="businessOverviewStats" style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0;"></div>
-                    <div id="businessEditView" style="display:none;">
+                    <form id="businessEditView" style="display:none;" onsubmit="event.preventDefault();saveBusinessDetail();">
                         <div class="BusinessEditPanel">
-                            <div class="InputRow"><div class="form-group" style="flex:1;"><label>Business Name</label><input type="text" id="businessNameInput" placeholder="e.g. Golhem Logistics"></div><div class="form-group BusinessColorField"><label>Color</label><input type="color" id="businessColorInput" value="#6366f1"></div></div>
+                            <div class="InputRow"><div class="form-group" style="flex:1;"><label for="businessNameInput">Business Name</label><input type="text" id="businessNameInput" required placeholder="e.g. Golhem Logistics"></div><div class="form-group BusinessColorField"><label>Color</label><input type="color" id="businessColorInput" value="#6366f1"></div></div>
                             <div class="form-group"><label>Type / Category</label><input type="text" id="businessTypeInput" placeholder="e.g. Logistics, Restaurant, Shop"></div>
                             <div class="form-group"><label>Description</label><textarea id="businessDescInput" placeholder="What does this business do?" rows="3"></textarea></div>
                         </div>
                         <input type="hidden" id="editBusinessId" value="">
-                        <div class="BusinessEditActions"><button class="GTextBtn" onclick="closeBusinessEdit()">Cancel</button><button class="GTextBtn primary" onclick="saveBusinessDetail()"><span class="material-symbols-outlined">check</span>Save</button></div>
-                    </div>
+                        <p id="businessEditStatus" role="status" aria-live="polite" style="font-size:12px;color:#a32c34;margin-top:8px;"></p>
+                        <div class="BusinessEditActions"><button type="button" class="GTextBtn" onclick="closeBusinessEdit()">Cancel</button><button type="submit" class="GTextBtn primary" id="businessSaveButton"><span class="material-symbols-outlined">check</span>Save</button></div>
+                    </form>
                     <div id="businessStatsContent"></div>
                 </div>
             </div>
@@ -4992,6 +4993,7 @@
         }
 
         function switchProfile(profileId) {
+            if (business_edit_id !== null) closeBusinessDetailView();
             // Save current profile data first
             saveCurrentDataToProfile();
 
@@ -7858,6 +7860,10 @@
 
         // ===== BUSINESS LABELS =====
         let businessLabels = [];
+        // Unsaved forms are deliberately separate from the synchronized business array.
+        let business_edit_draft = null;
+        let business_edit_id = null;
+        let business_edit_profile = null;
 
         function loadBusinessLabels() {
             businessLabels = JSON.parse(localStorage.getItem('bbBusinessLabels') || '[]');
@@ -7869,9 +7875,10 @@
         }
 
         function addBusinessLabel() {
-            businessLabels.push({ id: Date.now(), name: 'New Business', color: '#6366f1', description: '', type: '', _draft: true });
-            renderBusinessDetailGrid();
-            openBusinessEdit(businessLabels.length - 1);
+            let id = Date.now();
+            while (businessLabels.some(biz => String(biz.id) === String(id))) id++;
+            business_edit_draft = { id, name: 'New Business', color: '#6366f1', description: '', type: '' };
+            showBusinessEdit(business_edit_draft, true);
         }
 
         function removeBusinessLabel(id) {
@@ -7963,6 +7970,12 @@
             document.getElementById('businessesListView').style.display = 'none';
             document.getElementById('businessDetailView').style.display = '';
             document.getElementById('businessEditView').style.display = 'none';
+            document.getElementById('businessStatsContent').style.display = '';
+            document.getElementById('businessOverviewStats').style.display = '';
+            document.querySelector('.BusinessDeleteBtn').hidden = false;
+            business_edit_draft = null;
+            business_edit_id = null;
+            business_edit_profile = null;
             document.getElementById('businessDetailViewTitle').textContent = biz.name || 'Business';
             renderBusinessOverview(idx);
         }
@@ -7973,8 +7986,13 @@
         }
 
         function closeBusinessDetailView() {
+            business_edit_draft = null;
+            business_edit_id = null;
+            business_edit_profile = null;
+            document.getElementById('businessEditView').style.display = 'none';
             document.getElementById('businessesListView').style.display = '';
             document.getElementById('businessDetailView').style.display = 'none';
+            document.querySelector('.BusinessDeleteBtn').hidden = false;
             activeBusinessIdx = -1;
             renderBusinessDetailGrid();
         }
@@ -8088,35 +8106,42 @@
         function openBusinessEdit(idx) {
             const biz = businessLabels[idx];
             if (!biz) return;
-            if (activeBusinessIdx === -1) {
-                openBusinessDetailView(idx);
-            }
+            business_edit_draft = null;
+            activeBusinessIdx = idx;
+            showBusinessEdit(biz, false);
+        }
+
+        function showBusinessEdit(biz, creating) {
+            business_edit_id = String(biz.id);
+            business_edit_profile = String(activeProfileId);
+            document.getElementById('businessesListView').style.display = 'none';
+            document.getElementById('businessDetailView').style.display = '';
             document.getElementById('businessEditView').style.display = '';
             document.getElementById('businessStatsContent').style.display = 'none';
             document.getElementById('businessOverviewStats').style.display = 'none';
-            document.getElementById('editBusinessId').value = idx;
-            document.getElementById('businessDetailViewTitle').textContent = 'Edit ' + (biz.name || 'Business');
+            document.querySelector('.BusinessDeleteBtn').hidden = creating;
+            document.getElementById('editBusinessId').value = business_edit_id;
+            document.getElementById('businessDetailViewTitle').textContent = creating ? 'New Business' : 'Edit ' + (biz.name || 'Business');
             document.getElementById('businessNameInput').value = biz.name || '';
             document.getElementById('businessColorInput').value = biz.color || '#6366f1';
             document.getElementById('businessDescInput').value = biz.description || '';
             document.getElementById('businessTypeInput').value = biz.type || '';
+            document.getElementById('businessEditStatus').textContent = '';
         }
 
         function closeBusinessEdit() {
+            const idx = businessLabels.findIndex(biz => String(biz.id) === business_edit_id);
+            business_edit_draft = null;
+            business_edit_id = null;
+            business_edit_profile = null;
             document.getElementById('businessEditView').style.display = 'none';
             document.getElementById('businessStatsContent').style.display = '';
             document.getElementById('businessOverviewStats').style.display = '';
-            if (activeBusinessIdx >= 0) {
-                const biz = businessLabels[activeBusinessIdx];
-                if (biz && biz._draft) {
-                    businessLabels.splice(activeBusinessIdx, 1);
-                    activeBusinessIdx = -1;
-                    closeBusinessDetailView();
-                    renderBusinessDetailGrid();
-                    return;
-                }
-                document.getElementById('businessDetailViewTitle').textContent = biz ? biz.name : 'Business';
-                renderBusinessOverview(activeBusinessIdx);
+            document.querySelector('.BusinessDeleteBtn').hidden = false;
+            if (idx >= 0) {
+                activeBusinessIdx = idx;
+                document.getElementById('businessDetailViewTitle').textContent = businessLabels[idx].name;
+                renderBusinessOverview(idx);
             } else {
                 closeBusinessDetailView();
             }
@@ -8167,23 +8192,50 @@
         }
 
         function saveBusinessDetail() {
-            const idx = parseInt(document.getElementById('editBusinessId').value);
-            const biz = businessLabels[idx];
-            if (!biz) return;
-            biz.name = document.getElementById('businessNameInput').value.trim() || 'Unnamed';
-            biz.color = document.getElementById('businessColorInput').value;
-            biz.description = document.getElementById('businessDescInput').value.trim();
-            biz.type = document.getElementById('businessTypeInput').value.trim();
-            biz._updatedAt = Date.now();
+            const status = document.getElementById('businessEditStatus');
+            if (business_edit_id === null || business_edit_profile !== String(activeProfileId)) {
+                status.textContent = 'The active profile changed. Reopen the business editor and try again.';
+                return;
+            }
+            const name = document.getElementById('businessNameInput').value.trim();
+            if (!name) {
+                status.textContent = 'Enter a business name.';
+                document.getElementById('businessNameInput').focus();
+                return;
+            }
+            const creating = business_edit_draft !== null;
+            const idx = businessLabels.findIndex(biz => String(biz.id) === business_edit_id);
+            if (!creating && idx < 0) {
+                status.textContent = 'This business was removed during synchronization. Cancel and reopen the list.';
+                return;
+            }
+            const previous = creating ? business_edit_draft : businessLabels[idx];
+            let id = previous.id;
+            if (creating) while (businessLabels.some(biz => String(biz.id) === String(id))) id++;
+            const biz = { ...previous, id, name,
+                color: document.getElementById('businessColorInput').value,
+                description: document.getElementById('businessDescInput').value.trim(),
+                type: document.getElementById('businessTypeInput').value.trim(),
+                _updatedAt: Date.now()
+            };
             delete biz._draft;
-            saveBusinessLabels();
+            const old_labels = businessLabels;
+            businessLabels = creating ? [...businessLabels, biz] : businessLabels.map((item, i) => i === idx ? biz : item);
+            try { saveBusinessLabels(); }
+            catch (error) {
+                businessLabels = old_labels;
+                status.textContent = 'Could not save this business: ' + error.message;
+                return;
+            }
+            business_edit_id = String(biz.id);
+            business_edit_draft = null;
+            closeBusinessEdit();
             renderBusinessDetailGrid();
             renderStaffGrid();
             if (typeof renderJobBusinessSelect === 'function') renderJobBusinessSelect();
             if (typeof renderSimpleFinanceGrid === 'function') renderSimpleFinanceGrid();
             if (typeof saveCurrentDataToProfile === 'function') saveCurrentDataToProfile();
             if (isSharedProfile() && typeof pushToCloud === 'function') pushToCloud();
-            closeBusinessEdit();
         }
 
         function renderBusinessLabelEditor() {
