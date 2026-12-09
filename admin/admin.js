@@ -16,7 +16,7 @@ function edit(title,help,fields,action){$('editor-title').textContent=title;$('e
 $('editor-form').onsubmit=async event=>{event.preventDefault();if(!editor_action||$('editor-submit').disabled)return;const data=Object.fromEntries(new FormData(event.currentTarget));$('editor-submit').disabled=$('editor-cancel').disabled=true;$('editor-status').textContent='Saving…';try{await editor_action(data);$('editor').close();}catch(error){$('editor-status').textContent=error.message;}finally{$('editor-submit').disabled=$('editor-cancel').disabled=false;}};
 $('editor-cancel').onclick=()=>$('editor').close();$('editor').addEventListener('cancel',e=>{if($('editor-submit').disabled)e.preventDefault();});$('editor').addEventListener('close',()=>{$('editor-fields').replaceChildren();editor_action=null;});
 function resetPassword(user){edit('Reset password for @'+user.username,'The new Techtoby password replaces the old one. All existing sessions will be revoked.',[{name:'password',label:'New password',type:'password',required:true}],async data=>{if(!await confirm('Reset this user’s password and revoke all sessions?'))throw Error('Cancelled');await post('users',{id:user.id,action:'reset-password',password:data.password});await loadUsers(users_offset);});}
-async function changeRole(user){if(busy)return;const action=user.admin?'revoke-admin':'grant-admin';const message=user.admin?'Revoke administrator access for @'+user.username+'?':'Grant @'+user.username+' access to user moderation, R2, Assets and DB? Only grant access to trusted users.';if(!await confirm(message))return;try{await post('users',{id:user.id,action});await loadUsers(users_offset);status('users',user.admin?'Administrator access revoked.':'Administrator access granted. The user may need to refresh their desktop.');}catch(error){status('users',error.message,true);}}
+async function changeRole(user){if(busy)return;const action=user.admin?'revoke-admin':'grant-admin';const message=user.admin?'Revoke administrator access for @'+user.username+'?':'Grant @'+user.username+' access to user moderation, business designations, R2, Assets and DB? Only grant access to trusted users.';if(!await confirm(message))return;try{await post('users',{id:user.id,action});await loadUsers(users_offset);status('users',user.admin?'Administrator access revoked.':'Administrator access granted. The user may need to refresh their desktop.');}catch(error){status('users',error.message,true);}}
 async function moderate(user,action){if(!await confirm(action.replaceAll('-',' ')+' for @'+user.username+'?'))return;try{await post('users',{id:user.id,action});await loadUsers(users_offset);}catch(error){status('users',error.message,true);}}
 $('user-search').onsubmit=e=>{e.preventDefault();loadUsers();};$('users-prev').onclick=()=>loadUsers(Math.max(0,users_offset-50));$('users-next').onclick=()=>{if(users_next!=null)loadUsers(users_next);};
 function fileSize(bytes){return bytes<1024?bytes+' B':bytes<1048576?(bytes/1024).toFixed(1)+' KB':(bytes/1048576).toFixed(1)+' MB';}
@@ -76,7 +76,40 @@ $('asset-files').onchange=async event=>{const files=[...event.target.files];even
     await run('assets',async()=>{const errors=[];for(const file of files){try{if(file.size>10*1024*1024)throw Error('File exceeds 10 MB');const extension=/\.([a-z0-9]{1,16})$/i.exec(file.name)?.[1].toLowerCase()||'bin';status('assets','Uploading '+file.name+'…');await api(query('assets',{extension,name:file.name}),{method:'POST',body:file,headers:{'Content-Type':file.type||'application/octet-stream'}});}catch(error){errors.push(file.name+': '+error.message);}}if(errors.length)throw Error(errors.join(' · '));status('assets','Upload complete');});
     const message=$('assets-status').textContent,error=$('assets-status').classList.contains('Error');$('asset-query').value='';await loadAssets();if(error)status('assets',message,true);
 };
-async function switchTab(name){if(busy)return;tab=name;for(const id of ['users','r2','assets','db']){$(id).hidden=id!==name;$(id+'-tab').setAttribute('aria-selected',String(id===name));}if(name==='users')await loadUsers();else if(name==='r2')await loadR2();else if(name==='assets')await loadAssets();else await loadTables();}
-for(const name of ['users','r2','assets','db'])$(name+'-tab').onclick=()=>switchTab(name);
+async function showBusinesses(params){
+    const result=await api(query('businesses',params));
+    $('business-rows').replaceChildren();
+    for(const business of result.businesses){
+        const row=node('tr');
+        cell(row,business.name);cell(row,business.id);cell(row,business.type||'—');
+        cell(row,node('span',business.nonprofit?'Non-profit organization':'Standard business','Tag '+(business.nonprofit?'NonprofitTag':'')));
+        cell(row,btn(business.nonprofit?'Remove non-profit status':'Set as non-profit',()=>changeBusinessDesignation(params,business),business.nonprofit?'Danger':'RoleBtn'));
+        $('business-rows').append(row);
+    }
+    status('businesses',result.profile+' · '+result.businesses.length+' saved businesses');
+}
+async function loadBusinesses(){
+    const key=$('business-key').value.trim();
+    $('business-rows').replaceChildren();
+    if(!key){status('businesses','Enter an account username / ID or shared profile code.');return;}
+    const params={scope:$('business-scope').value,key};
+    await run('businesses',()=>showBusinesses(params));
+}
+async function changeBusinessDesignation(params,business){
+    if(busy)return;
+    const nonprofit=!business.nonprofit;
+    if(!await confirm((nonprofit?'Designate ':'Remove the non-profit designation from ')+business.name+(nonprofit?' as a non-profit organization?':'?')))return;
+    await run('businesses',async()=>{
+        await api(query('businesses',params),{method:'PATCH',body:JSON.stringify({id:business.id,nonprofit})});
+        await showBusinesses(params);
+    });
+}
+$('business-search').onsubmit=event=>{event.preventDefault();if(!busy)loadBusinesses();};
+$('business-scope').onchange=()=>{
+    $('business-key').placeholder=$('business-scope').value==='account'?'Account username or ID':'Shared profile code';
+    $('business-key').value='';$('business-rows').replaceChildren();status('businesses','Enter a profile to view its businesses.');
+};
+async function switchTab(name){if(busy)return;tab=name;for(const id of ['users','businesses','r2','assets','db']){$(id).hidden=id!==name;$(id+'-tab').setAttribute('aria-selected',String(id===name));}if(name==='users')await loadUsers();else if(name==='businesses')await loadBusinesses();else if(name==='r2')await loadR2();else if(name==='assets')await loadAssets();else await loadTables();}
+for(const name of ['users','businesses','r2','assets','db'])$(name+'-tab').onclick=()=>switchTab(name);
 (async()=>{try{const result=await api('status');if(!result.admin)throw Error('Administrator access required');$('identity').textContent='@'+window.TechtobyAccount.current().username;$('gate').hidden=true;$('admin-app').hidden=false;await switchTab('users');}catch(error){$('identity').textContent='Restricted';$('gate-status').textContent=error.message||'Administrator access required';}})();
 })();
