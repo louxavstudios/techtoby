@@ -79,6 +79,16 @@ $('asset-files').onchange=async event=>{const files=[...event.target.files];even
 async function showBusinesses(params){
     const result=await api(query('businesses',params));
     $('business-rows').replaceChildren();
+    const owner_panel=$('business-owner-panel');
+    owner_panel.hidden=params.scope!=='shared';
+    $('business-owner').value=result.owner?.username||'';
+    $('business-owner-status').textContent=result.owner?'Verified owner: @'+result.owner.username:'No verified owner linked';
+    $('business-owner-save').onclick=async()=>{
+        if(busy)return;
+        const owner=$('business-owner').value.trim();
+        if(!owner||!await confirm('Link this shared profile to '+owner+' as its verified business owner?'))return;
+        await run('businesses',async()=>{await post(query('businesses',params),{owner});await showBusinesses(params);});
+    };
     for(const business of result.businesses){
         const row=node('tr');
         cell(row,business.name);cell(row,business.id);cell(row,business.type||'—');
@@ -89,6 +99,8 @@ async function showBusinesses(params){
     status('businesses',result.profile+' · '+result.businesses.length+' saved businesses');
 }
 async function loadBusinesses(){
+    if(busy)return;
+    $('business-owner-panel').hidden=true;
     const key=$('business-key').value.trim();
     $('business-rows').replaceChildren();
     if(!key){status('businesses','Enter an account username / ID or shared profile code.');return;}
@@ -107,7 +119,7 @@ async function changeBusinessDesignation(params,business){
 $('business-search').onsubmit=event=>{event.preventDefault();if(!busy)loadBusinesses();};
 $('business-scope').onchange=()=>{
     $('business-key').placeholder=$('business-scope').value==='account'?'Account username or ID':'Shared profile code';
-    $('business-key').value='';$('business-rows').replaceChildren();status('businesses','Enter a profile to view its businesses.');
+    $('business-owner-panel').hidden=true;$('business-key').value='';$('business-rows').replaceChildren();status('businesses','Enter a profile to view its businesses.');
 };
 async function switchTab(name){if(busy)return;tab=name;for(const id of ['users','businesses','r2','assets','db']){$(id).hidden=id!==name;$(id+'-tab').setAttribute('aria-selected',String(id===name));}if(name==='users')await loadUsers();else if(name==='businesses')await loadBusinesses();else if(name==='r2')await loadR2();else if(name==='assets')await loadAssets();else await loadTables();}
 for(const name of ['users','businesses','r2','assets','db'])$(name+'-tab').onclick=()=>switchTab(name);

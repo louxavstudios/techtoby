@@ -3,7 +3,7 @@
 
 <head>
     <script src="../data/dialogs.js?v=2.3"></script>
-    <script src="../account.js?v=2.4"></script>
+    <script src="../account.js?v=2.5"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Bloxburg Business Manager</title>
@@ -5176,20 +5176,9 @@
 
             // Create on the cloud
             try {
-                const resp = await apiFetch(`${API_BASE}/db?${DB_PARAMS}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id: sessionId,
-                        data: '',
-                        owner: ownerB64.substring(0, 50000),
-                        max: max,
-                        collaborators: '',
-                        business: business,
-                        memory: ''
-                    })
+                await window.TechtobyAccount.createBusinessProfile({
+                    id: sessionId, owner: ownerB64.substring(0, 50000), max, business
                 });
-                if (!resp.ok) throw new Error('Failed to create session');
 
                 const profile = {
                     id: 'shared_' + Date.now(),
@@ -7862,7 +7851,7 @@
         // ===== BUSINESS LABELS =====
         let businessLabels = [];
         // Official non-profit status is read from the account API, never from editable business JSON.
-        let nonprofit_state = { key: null, ids: new Set(), fetched: 0, pending: null };
+        let nonprofit_state = { key: null, ids: new Set(), fetched: 0, pending: null, can_manage: false, admin: false, used: 0, limit: 3, orphans: [], changing: false };
         function nonprofitProfileKey() {
             const account = window.TechtobyAccount?.current();
             const profile = getActiveProfile();
@@ -7871,7 +7860,7 @@
         }
         function nonprofitState() {
             const key = nonprofitProfileKey();
-            if (nonprofit_state.key !== key) nonprofit_state = { key, ids: new Set(), fetched: 0, pending: null };
+            if (nonprofit_state.key !== key) nonprofit_state = { key, ids: new Set(), fetched: 0, pending: null, can_manage: false, admin: false, used: 0, limit: 3, orphans: [], changing: false };
             return nonprofit_state;
         }
         function nonprofitBadge(business) {
@@ -7884,20 +7873,71 @@
             document.querySelectorAll('[data-nonprofit-business]').forEach(element => {
                 element.hidden = !state.ids.has(element.dataset.nonprofitBusiness);
             });
+            const panel = document.getElementById('nonprofitControls');
+            if (!panel) return;
+            const button = panel.querySelector('button');
+            const id = panel.dataset.businessId;
+            const approved = state.ids.has(encodeURIComponent(id));
+            const can_register = state.admin || state.used < state.limit;
+            button.hidden = !state.can_manage;
+            button.disabled = state.changing || state.pending || (!approved && !can_register);
+            button.textContent = approved ? 'Remove non-profit status' : 'Set as non-profit';
+            panel.querySelector('[data-quota]').textContent = !state.key ? 'Sign in to manage non-profit status.' : !state.fetched ? 'Checking organization status…' : !state.can_manage ? 'Only the verified business owner or an administrator can change this status.' : state.admin ? 'Administrator · No registration limit' : state.used + ' / ' + state.limit + ' non-profits registered' + (!approved && !can_register ? ' · Limit reached' : '');
+            const cleanup = panel.querySelector('[data-cleanup]');
+            cleanup.hidden = !state.can_manage || !state.orphans.length || state.admin;
+            cleanup.disabled = state.changing || state.pending;
+        }
+        async function changeBusinessNonprofit(id,remove_orphans=false) {
+            const state = nonprofitState();
+            if (!state.can_manage || state.changing || state.pending) return;
+            const profile = getActiveProfile();
+            const session_id = profile.type === 'shared' ? profile.sessionId : null;
+            const business = businessLabels.find(b => String(b.id) === String(id) && !b._draft);
+            if (!business && !remove_orphans) return;
+            const nonprofit = !state.ids.has(encodeURIComponent(String(id)));
+            if (!await confirm(remove_orphans ? 'Release registrations belonging to businesses no longer in this profile?' : (nonprofit ? 'Register ' : 'Remove non-profit status from ') + business.name + '?')) return;
+            if (nonprofitState() !== state) return;
+            state.changing = true;
+            updateNonprofitBadges();
+            try {
+                if (isSharedProfile()) await pushToCloud();
+                else { saveCurrentDataToProfile(); await window.TechtobyAccount.sync(); }
+                if (nonprofitState() !== state) return;
+                const targets = remove_orphans ? [...state.orphans] : [String(id)];
+                for (const target of targets) {
+                    const result = await window.TechtobyAccount.businessDesignations(session_id,{method:'PATCH',body:JSON.stringify({id:target,nonprofit:remove_orphans?false:nonprofit})});
+                    if (nonprofitState() !== state) return;
+                    applyNonprofitResult(state,result);
+                }
+            } catch (error) {
+                await alert(error.message || 'Unable to update non-profit status.');
+            } finally {
+                state.changing = false;
+                if (nonprofitState() === state) { updateNonprofitBadges(); refreshBusinessDesignations(true); }
+            }
+        }
+        function applyNonprofitResult(state,result) {
+            state.ids = new Set((result.nonprofitIds || []).map(id => encodeURIComponent(String(id))));
+            state.can_manage = result.canManage === true;
+            state.admin = result.admin === true;
+            state.used = result.used ?? 0;
+            state.limit = result.limit ?? 3;
+            state.orphans = result.orphanIds || [];
+            state.fetched = Date.now();
         }
         async function refreshBusinessDesignations(force = false) {
             const state = nonprofitState();
-            if (!state.key || state.pending || (!force && Date.now() - state.fetched < 15000)) return;
+            if (!state.key || state.pending || state.changing || (!force && Date.now() - state.fetched < 15000)) return;
             const profile = getActiveProfile();
             const session_id = profile.type === 'shared' ? profile.sessionId : null;
             state.pending = true;
             try {
                 const result = await window.TechtobyAccount.businessDesignations(session_id);
                 if (nonprofitState() !== state) return;
-                state.ids = new Set((result.nonprofitIds || []).map(id => encodeURIComponent(String(id))));
+                applyNonprofitResult(state,result);
             } catch (error) {
                 // Do not show an unverified designation when the API is unavailable.
-                state.ids.clear();
+                state.ids.clear(); state.can_manage = false; state.orphans = [];
                 console.warn('Organization designation unavailable:', error.message);
             } finally {
                 state.pending = null;
@@ -8120,6 +8160,7 @@
             // Business info
             html += `<div class="SectionHeader" style="margin-top:16px;">Details</div>`;
             html += nonprofitBadge(biz);
+            if (!biz._draft) html += '<div id="nonprofitControls" data-business-id="'+escapeHtml(String(biz.id))+'" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;"><button type="button" class="GTextBtn" hidden>Set as non-profit</button><span data-quota style="font-size:12px;color:#596579;" role="status"></span><button type="button" class="GTextBtn" data-cleanup hidden>Release deleted business registrations</button></div>';
             html += `<div style="display:flex;flex-direction:column;gap:6px;padding:8px 0;">`;
             if (biz.type) html += `<div style="font-size:13px;color:rgba(0,0,0,0.5);"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">category</span> Type: ${escapeHtml(biz.type)}</div>`;
             if (biz.description) html += `<div style="font-size:13px;color:rgba(0,0,0,0.5);"><span class="material-symbols-outlined" style="font-size:14px;vertical-align:middle;">description</span> ${escapeHtml(biz.description)}</div>`;
@@ -8134,6 +8175,12 @@
             `;
 
             contentEl.innerHTML = html;
+            const nonprofit_panel = document.getElementById('nonprofitControls');
+            if (nonprofit_panel) {
+                nonprofit_panel.querySelector('button').onclick = () => changeBusinessNonprofit(nonprofit_panel.dataset.businessId);
+                nonprofit_panel.querySelector('[data-cleanup]').onclick = () => changeBusinessNonprofit(null,true);
+                updateNonprofitBadges();
+            }
         }
 
         function openBusinessEdit(idx) {

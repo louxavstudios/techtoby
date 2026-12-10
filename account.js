@@ -761,11 +761,18 @@
         if (state()?.token !== current.token) throw new Error('Account changed');
         return result;
     }
-    async function businessDesignations(session_id=null){
+    async function businessDesignations(session_id=null,options={}){
         const current=state();
         if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to view organization designations');
         const action='business-designations'+(session_id===null?'':'?'+new URLSearchParams({session:session_id}));
-        const result=await request(action,{},current.token);
+        const result=await request(action,options,current.token);
+        if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');
+        return result;
+    }
+    async function createBusinessProfile(data){
+        const current=state();
+        if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to create an owned shared profile');
+        const result=await request('business-profile',{method:'POST',body:JSON.stringify(data)},current.token);
         if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');
         return result;
     }
@@ -777,7 +784,7 @@
         if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Download failed');
         const blob=await response.blob();if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return blob;
     }
-    window.TechtobyAccount = { switchAccount,accountChoices,removeSavedAccount,adminRequest,businessDesignations,sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
+    window.TechtobyAccount = { switchAccount,accountChoices,removeSavedAccount,adminRequest,businessDesignations,createBusinessProfile,sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
     if (document.currentScript?.src) {
         const base=new URL('.',document.currentScript.src);
         if(window.parent!==window && window.frameElement?.classList.contains('WinFrame'))document.documentElement.classList.add('ttc-embedded');
