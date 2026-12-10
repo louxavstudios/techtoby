@@ -28,40 +28,51 @@ function priceEvents(api,business,state){
 }
 function buildOverview(api,state,now=Date.now()){
     const groups=new Map(),holdings=[],events=[];
-    let invested=0,pending=0,shares=0,priced_invested=0,known_value=0,unpriced=0;
+    let invested=0,order_count=0,shares=0,priced_invested=0,known_value=0,unpriced=0;
     for(const order of state.shareOrders||[]){
-        if(!api.ownOrder(order)||!['pending','settled'].includes(order.status))continue;
+        if(!api.ownOrder(order)||!['pending','settled','cancelled'].includes(order.status))continue;
         const id=String(order.businessId);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(order);
     }
     for(const [id,orders] of groups){
-        const active=api.businessById(id,state),business=active||(state.archivedBusinesses||[]).find(b=>String(b.id)===id)||{id,name:'Delisted business',ticker:'—'};
-        const settled=orders.filter(o=>o.status==='settled'),price=active?api.currentPrice(active,state):null,t=api.shareTotals(orders,price);
-        pending+=t.pending;invested+=t.spent;shares+=t.quantity;if(!settled.length)continue;
-        const prices=active?priceEvents(api,active,state):[],previous=prices.length>1?prices[prices.length-2].price:null;
-        holdings.push({id,name:business.name,ticker:business.ticker,active:!!active,quantity:t.quantity,spent:t.spent,value:t.value,gain:t.gain,price,change:price===null||previous===null?null:round(price-previous)});
-        if(price===null){unpriced++;continue;}
-        priced_invested+=t.spent;known_value+=t.value;
+        const active=api.businessById(id,state),archived=(state.archivedBusinesses||[]).find(b=>String(b.id)===id),business=active||archived||{id,name:'Delisted business',ticker:'—'};
+        const pending_orders=orders.filter(o=>o.status==='pending'),price=active?api.currentPrice(active,state):null,t=api.shareTotals(pending_orders,price);
+        const prices=active||archived?priceEvents(api,business,state):[],previous=prices.length>1?prices[prices.length-2].price:null;
+        if(pending_orders.length){
+            order_count+=pending_orders.length;invested+=t.spent;shares+=t.quantity;
+            holdings.push({id,name:business.name,ticker:business.ticker,active:!!active,quantity:t.quantity,spent:t.spent,value:t.value,gain:t.gain,price,change:price===null||previous===null?null:round(price-previous)});
+            if(price===null)unpriced++;else{priced_invested+=t.spent;known_value+=t.value;}
+        }
+        // Historical positions remain visible only during the time their orders were pending.
+        // A closed order with an unknown closure time cannot reliably be reconstructed.
+        const history_orders=orders.filter(order=>{
+            const opened=Number(order.createdAt),closed=Number(order.updatedAt);
+            return Number.isFinite(opened)&&opened>0&&opened<=now&&Number.isFinite(Number(order.quantity))&&Number(order.quantity)>0&&
+                (order.status==='pending'?price!==null:closed>=opened&&closed<=now);
+        });
+        if(!history_orders.length)continue;
         for(const p of prices)if(p.at<=now)events.push({at:p.at,id,price:p.price,kind:0});
-        for(const o of settled){
-            const at=Math.min(now,Math.max(Number(o.createdAt)||0,Number(o.updatedAt)||0)||now);
-            events.push({at,id,quantity:Number(o.quantity),quote:Number(o.unitPrice),kind:1});
+        for(const order of history_orders){
+            const quantity=Number(order.quantity),quote=Number(order.unitPrice);
+            events.push({at:Number(order.createdAt),id,quantity,quote,kind:1});
+            if(order.status!=='pending')events.push({at:Number(order.updatedAt),id,quantity,kind:2});
         }
     }
-    // A timestamp is a single observation; do not fabricate intratimestamp moves.
+    // Process all price changes, purchases and closures at a timestamp together.
     events.sort((a,b)=>a.at-b.at||a.kind-b.kind);
-    const quantities=new Map(),prices=new Map(),points=[];let total=0,owned=0;
-    for(let i=0;i<events.length;){
-        const at=events[i].at;
-        while(i<events.length&&events[i].at===at){
-            const e=events[i++],quantity=quantities.get(e.id)||0,old_price=prices.get(e.id);
+    const quantities=new Map(),prices=new Map(),points=[];let total=0,observed_position=false;
+    for(let j=0;j<events.length;){
+        const at=events[j].at;
+        while(j<events.length&&events[j].at===at){
+            const e=events[j++],quantity=quantities.get(e.id)||0,old_price=prices.get(e.id);
             if(e.kind===0){total+=quantity*(e.price-(old_price??e.price));prices.set(e.id,e.price);}
-            else{const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;owned+=e.quantity;}
+            else if(e.kind===1){const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;observed_position=true;}
+            else{const removed=Math.min(quantity,e.quantity);quantities.set(e.id,quantity-removed);total-=removed*(old_price??0);}
         }
-        if(owned>0){const value=round(total);if(!points.length||points[points.length-1].value!==value)points.push({at,value});}
+        if(observed_position){const value=round(Math.max(0,total));if(!points.length||points[points.length-1].value!==value)points.push({at,value});}
     }
     const current=round(known_value);
-    if(holdings.length>unpriced&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current});
-    return {holdings:holdings.sort((a,b)=>(b.value??-1)-(a.value??-1)||String(a.ticker).localeCompare(String(b.ticker))),invested,pending,shares,unpriced,known_value:current,priced_invested,points,now};
+    if((points.length||holdings.length>unpriced)&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current});
+    return {holdings:holdings.sort((a,b)=>(b.value??-1)-(a.value??-1)||String(a.ticker).localeCompare(String(b.ticker))),invested,order_count,shares,unpriced,known_value:current,priced_invested,points,now};
 }
 function candlesFor(points,now,range){
     if(!points.length)return {candles:[],interval:0};
@@ -119,15 +130,15 @@ class PortfolioOverview{
         if(this.LastValue!==next){value.textContent=next;value.classList.remove('flash');if(this.LastValue!==null){void value.offsetWidth;value.classList.add('flash');}this.LastValue=next;}
         const difference=round(d.known_value-d.priced_invested),gain=get('overview-gain');
         gain.className='PortfolioGain '+trend(has_priced?difference:null);
-        gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):d.holdings.length?'Valuation unavailable':'No settled shares yet';
-        get('overview-invested').textContent=api.money(d.invested);get('overview-count').textContent=d.holdings.length.toLocaleString();get('overview-shares').textContent=d.shares.toLocaleString();get('overview-pending').textContent=api.money(d.pending);
-        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Settled shares × approved simulated prices. History is reconstructed from reports and settlements using current GLHM membership; purchases can increase total value without investment gains. No fabricated price ticks.';
+        gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):d.holdings.length?'Valuation unavailable':'No pending shares held';
+        get('overview-invested').textContent=api.money(d.invested);get('overview-count').textContent=d.holdings.length.toLocaleString();get('overview-shares').textContent=d.shares.toLocaleString();get('overview-pending').textContent=d.order_count.toLocaleString();
+        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Pending shares × approved simulated prices. Settled (sold) and cancelled shares are removed from the current portfolio; past positions remain on the historical graph until their recorded closing time. History uses available reports and current GLHM membership. Purchases and sales change total value independently of investment gains.';
         get('overview-holdings-label').textContent='Detailed holdings ('+d.holdings.length+')';this.Holdings(d.holdings);this.Draw();
     }
     Holdings(holdings){
         const host=get('overview-holdings'),signature=JSON.stringify(holdings);
         if(host.dataset.signature===signature)return;host.dataset.signature=signature;host.replaceChildren();
-        if(!holdings.length){const msg=document.createElement('div');msg.className='Empty';msg.textContent='No settled shares. Pending requests appear in My Shares.';host.append(msg);return;}
+        if(!holdings.length){const msg=document.createElement('div');msg.className='Empty';msg.textContent='No pending shares held. Sold and cancelled orders appear in My Shares history.';host.append(msg);return;}
         const header=document.createElement('div');header.className='PortfolioRow header';
         for(const title of ['Stock','Shares','Price / share','Current value','Gain / loss','Trend']){const col=document.createElement('span');col.textContent=title;header.append(col);}host.append(header);
         for(const h of holdings){
@@ -147,7 +158,7 @@ class PortfolioOverview{
         const width=host.clientWidth,height=host.clientHeight,{candles,interval,start,end}=candlesFor(this.Data.points,this.Data.now,this.Range);
         const key=JSON.stringify([width,height,this.Range,this.Chart,candles,interval,start,end]);if(key===this.Key)return;this.Key=key;host.replaceChildren();
         const readout=get('overview-readout');
-        if(!candles.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No priced holdings in this period. Settled shares with approved prices will appear here.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
+        if(!candles.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No priced holdings in this period. Pending shares with approved prices will appear here.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
         const interval_label=interval<3600000?interval/60000+'m':interval<86400000?interval/3600000+'h':Math.round(interval/86400000)+'D';
         get('overview-interval').textContent='· '+interval_label+' '+(this.Chart==='candles'?'candles':'close');
         const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Portfolio value history; use left and right arrow keys to inspect candles');svg.setAttribute('tabindex','0');

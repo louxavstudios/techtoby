@@ -107,7 +107,7 @@
         <div id="overview-content" hidden>
             <div class="Panel PortfolioPanel">
                 <div class="PortfolioHeader"><div><div class="PortfolioLabel" id="overview-label">Total portfolio value</div><div id="overview-value" class="PortfolioValue">—</div><div id="overview-gain" class="PortfolioGain MarketFlat">—</div></div><span class="PortfolioLive" id="overview-live" role="status">Connecting…</span></div>
-                <div class="PortfolioMetrics"><div class="PortfolioMetric"><small>Invested (settled)</small><strong id="overview-invested">—</strong></div><div class="PortfolioMetric"><small>Stocks held</small><strong id="overview-count">—</strong></div><div class="PortfolioMetric"><small>Shares held</small><strong id="overview-shares">—</strong></div><div class="PortfolioMetric"><small>Pending purchases</small><strong id="overview-pending">—</strong></div></div>
+                <div class="PortfolioMetrics"><div class="PortfolioMetric"><small>Active cost basis</small><strong id="overview-invested">—</strong></div><div class="PortfolioMetric"><small>Stocks held</small><strong id="overview-count">—</strong></div><div class="PortfolioMetric"><small>Shares held</small><strong id="overview-shares">—</strong></div><div class="PortfolioMetric"><small>Active orders</small><strong id="overview-pending">—</strong></div></div>
                 <div class="PortfolioToolbar"><div class="PortfolioSymbol"><span class="material-symbols-outlined">monitoring</span>PORTFOLIO <span class="Hint" id="overview-interval"></span></div><div class="PortfolioOptions" aria-label="Chart settings"><button class="PortfolioOption" data-range="1D">1D</button><button class="PortfolioOption" data-range="1W">1W</button><button class="PortfolioOption" data-range="1M">1M</button><button class="PortfolioOption active" data-range="ALL">All</button><span style="height:19px;width:1px;background:#e3e6eb;margin:0 3px"></span><button class="PortfolioOption active" data-chart="candles" aria-label="Candlesticks" title="Candlesticks"><span class="material-symbols-outlined">candlestick_chart</span></button><button class="PortfolioOption" data-chart="line" aria-label="Line chart" title="Line chart"><span class="material-symbols-outlined">show_chart</span></button></div></div>
                 <div class="PortfolioChart" id="overview-chart"></div><div class="PortfolioReadout" id="overview-readout">Hover or tap a candle to inspect its value.</div><div class="PortfolioNote" id="overview-note"></div>
             </div>
@@ -127,7 +127,7 @@
         <div class="Grid" id="mine-grid"></div>
     </section>
 
-    <section id="view-portfolio" hidden><div class="Panel"><div class="SectionTitle">My share purchases</div><div class="Notice info">Virtual purchase requests only. Settle payments in Bloxburg with the business owner. No automatic transfer of money or shares occurs.</div><div id="portfolio-content"></div></div></section>
+    <section id="view-portfolio" hidden><div class="Panel"><div class="SectionTitle">My share purchases</div><div class="Notice info">Pending shares are your active holdings. Settled shares are sold and removed from the portfolio. Transactions remain in history; no automatic transfer of money or shares occurs.</div><div id="portfolio-content"></div></div></section>
     <section id="view-moderation" hidden>
         <div class="Panel">
             <div class="SectionTitle">Pending reports</div>
@@ -204,7 +204,7 @@
     <button onclick="location.href='../#opened-apps'" aria-label="Opened apps"><span class="material-symbols-outlined">select_window</span></button>
 </nav>
 
-<script src="overview.js?v=1"></script>
+<script src="overview.js?v=2"></script>
 <script>
 (function(){
     'use strict';
@@ -1000,7 +1000,7 @@
     }
 
     function availableShares(business_id,state=marketState){
-        const reserved=ordersFor(business_id,state).filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
+        const reserved=ordersFor(business_id,state).filter(o=>o.status==='pending').reduce((s,o)=>s+Number(o.quantity),0);
         return Math.max(0,SHARE_SUPPLY-reserved);
     }
 
@@ -1009,17 +1009,16 @@
     }
 
     function shareTotals(orders,price){
-        const active=orders.filter(o=>o.status!=='cancelled');
-        const settled=active.filter(o=>o.status==='settled');
-        const quantity=settled.reduce((s,o)=>s+Number(o.quantity),0);
-        const spent=settled.reduce((s,o)=>s+Number(o.total),0);
-        const pending=active.filter(o=>o.status==='pending').reduce((s,o)=>s+Number(o.total),0);
-        const value=price===null?null:quantity*price;
+        const active=orders.filter(o=>o.status==='pending');
+        const quantity=active.reduce((s,o)=>s+Number(o.quantity),0);
+        const spent=active.reduce((s,o)=>s+Number(o.total),0);
+        const pending=active.length;
+        const value=quantity===0?0:price===null?null:quantity*price;
         return {quantity,spent,pending,value,gain:value===null?null:value-spent};
     }
 
     function shareSummaryHtml(t){
-        return '<div class="ShareSummary"><div class="MiniStat"><small>Settled shares</small><strong>'+t.quantity.toLocaleString()+'</strong></div><div class="MiniStat"><small>Settled spending</small><strong>'+money(t.spent)+'</strong></div><div class="MiniStat"><small>Pending spending</small><strong>'+money(t.pending)+'</strong></div><div class="MiniStat"><small>Current value</small><strong>'+priceLabel(t.value)+'</strong></div><div class="MiniStat"><small>Unrealized gain / loss</small><strong>'+priceLabel(t.gain)+'</strong></div></div>';
+        return '<div class="ShareSummary"><div class="MiniStat"><small>Active shares</small><strong>'+t.quantity.toLocaleString()+'</strong></div><div class="MiniStat"><small>Active cost basis</small><strong>'+money(t.spent)+'</strong></div><div class="MiniStat"><small>Active orders</small><strong>'+t.pending.toLocaleString()+'</strong></div><div class="MiniStat"><small>Current value</small><strong>'+priceLabel(t.value)+'</strong></div><div class="MiniStat"><small>Unrealized gain / loss</small><strong>'+priceLabel(t.gain)+'</strong></div></div>';
     }
 
     function renderOrderRows(host,orders,business,owner){
@@ -1028,18 +1027,18 @@
         orders.slice().sort((a,b)=>Number(b.createdAt)-Number(a.createdAt)).forEach(function(order){
             const row=document.createElement('div');row.className='ShareRow';
             const gain=price===null?null:(price-Number(order.unitPrice))*Number(order.quantity);
-            row.innerHTML='<div class="ReportTitle">@'+escapeHtml(order.buyerUsername)+' · '+escapeHtml(order.status)+'</div><div class="ReportMeta">'+escapeHtml(formatDate(order.createdAt))+' · '+escapeHtml(order.id)+'</div><div class="MiniStats"><div class="MiniStat"><small>Shares</small><strong>'+Number(order.quantity).toLocaleString()+'</strong></div><div class="MiniStat"><small>Purchase price</small><strong>'+money(order.unitPrice)+'</strong></div><div class="MiniStat"><small>Purchase total</small><strong>'+money(order.total)+'</strong></div><div class="MiniStat"><small>Unrealized '+(order.status==='pending'?'projected ':'')+'gain / loss</small><strong>'+(order.status==='cancelled'?'—':priceLabel(gain))+'</strong></div></div>';
+            row.innerHTML='<div class="ReportTitle">@'+escapeHtml(order.buyerUsername)+' · '+escapeHtml(order.status==='settled'?'Sold (settled)':order.status==='pending'?'Active (pending)':order.status)+'</div><div class="ReportMeta">'+escapeHtml(formatDate(order.createdAt))+' · '+escapeHtml(order.id)+'</div><div class="MiniStats"><div class="MiniStat"><small>Shares</small><strong>'+Number(order.quantity).toLocaleString()+'</strong></div><div class="MiniStat"><small>Purchase price</small><strong>'+money(order.unitPrice)+'</strong></div><div class="MiniStat"><small>Purchase total</small><strong>'+money(order.total)+'</strong></div><div class="MiniStat"><small>Unrealized gain / loss</small><strong>'+(order.status==='pending'?priceLabel(gain):'—')+'</strong></div></div>';
             function action(label,status){const btn=document.createElement('button');btn.className='Btn';btn.textContent=label;btn.onclick=()=>changeShareOrder(order.id,status);row.appendChild(btn);}
-            if(order.status==='pending'){if(owner)action(ownOrder(order)?'Confirm own allocation':'Confirm in-game settlement','settled');if(owner||ownOrder(order))action('Cancel request','cancelled');}
+            if(order.status==='pending'){if(owner)action('Mark as sold (settle)','settled');if(owner||ownOrder(order))action('Cancel request','cancelled');}
             host.appendChild(row);
         });
     }
 
     function renderShareBoard(business){
-        const host=document.createElement('div');host.innerHTML='<div class="Divider"></div><div class="SectionTitle">Shares</div><div class="Hint">Model supply: '+SHARE_SUPPLY.toLocaleString()+' shares. Requests reserve shares until cancelled or settled. Only approved reports set purchase prices.</div>';
+        const host=document.createElement('div');host.innerHTML='<div class="Divider"></div><div class="SectionTitle">Shares</div><div class="Hint">Model supply: '+SHARE_SUPPLY.toLocaleString()+' shares. Pending shares are active holdings. Settlement means the shares were sold; settlement or cancellation releases them from the model supply. Only approved reports set purchase prices.</div>';
         const price=currentPrice(business);
         const orders=ordersFor(business.id);
-        const reserved=orders.filter(o=>o.status!=='cancelled').reduce((s,o)=>s+Number(o.quantity),0);
+        const reserved=orders.filter(o=>o.status==='pending').reduce((s,o)=>s+Number(o.quantity),0);
         const own=orders.filter(ownOrder);
         const manager=canManageShares(business);
         if(business.id===GI_LISTING_ID){
@@ -1060,9 +1059,18 @@
         if(!orders.length){host.textContent='No share purchases yet.';return;}
         const total={quantity:0,spent:0,pending:0,value:0,gain:0};
         let unknown=false;
-        const groups=new Map();orders.forEach(o=>{if(!groups.has(o.businessId))groups.set(o.businessId,[]);groups.get(o.businessId).push(o);});
+        const groups=new Map();orders.filter(o=>o.status==='pending').forEach(o=>{if(!groups.has(o.businessId))groups.set(o.businessId,[]);groups.get(o.businessId).push(o);});
         groups.forEach(function(list,id){const business=businessById(id)||(marketState.archivedBusinesses||[]).find(b=>String(b.id)===String(id))||{id,name:'Delisted business',ticker:'',deletedAt:1,reports:[]};const t=shareTotals(list,business.deletedAt?null:currentPrice(business));total.quantity+=t.quantity;total.spent+=t.spent;total.pending+=t.pending;if(t.value===null&&t.quantity)unknown=true;else{total.value+=t.value||0;total.gain+=t.gain||0;}const section=document.createElement('div');section.className='ShareRows';const title=document.createElement('button');title.className='Btn';title.textContent=business.name+' ('+business.ticker+')'+(business.deletedAt?' · Delisted':'');if(business.deletedAt){title.disabled=true;title.title='Delisted; current value unavailable';}else title.onclick=()=>openBusinessDetail(id);section.appendChild(title);renderOrderRows(section,list,business,false);host.appendChild(section);});
         if(unknown){total.value=null;total.gain=null;}const summary=document.createElement('div');summary.innerHTML=shareSummaryHtml(total);host.prepend(summary);
+        if(!groups.size){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No active shares.';host.appendChild(empty);}
+        const closed=orders.filter(o=>o.status==='settled'||o.status==='cancelled');
+        if(closed.length){
+            const history=document.createElement('details');history.className='ShareRows';
+            const heading=document.createElement('summary');heading.className='SectionTitle';heading.textContent='Transaction history ('+closed.length+')';history.appendChild(heading);
+            const history_groups=new Map();closed.forEach(o=>{if(!history_groups.has(o.businessId))history_groups.set(o.businessId,[]);history_groups.get(o.businessId).push(o);});
+            for(const [id,list] of history_groups){const business=businessById(id)||(marketState.archivedBusinesses||[]).find(b=>String(b.id)===String(id))||{name:'Delisted business',deletedAt:1,reports:[]};const section=document.createElement('div');section.className='ShareRows';const title=document.createElement('div');title.className='ReportTitle';title.textContent=business.name+(business.ticker?' ('+business.ticker+')':'');section.appendChild(title);renderOrderRows(section,list,business,false);history.appendChild(section);}
+            host.appendChild(history);
+        }
     }
 
     let quoted_price=null;
@@ -1073,10 +1081,10 @@
         document.getElementById('share-business-id').value=id;
         document.getElementById('share-quantity').value=1;
         document.getElementById('share-notice').textContent=business.id===GI_LISTING_ID
-            ?'Reserve simulated GLHM shares at the approved price. Arrange in-game settlement with a GLHM moderator. No currency is transferred automatically.'
+            ?'Reserve simulated GLHM shares at the approved price. They remain active until sold or cancelled. Arrange in-game sale settlement with a GLHM moderator.'
             :isBusinessOwner(business)
-            ?'Record a founder share purchase at the approved price. Confirm the allocation in your owner board after recording it in-game. No currency is transferred automatically.'
-            :'Reserve shares at the quoted price, then arrange in-game payment with the owner. No automatic transfer takes place.';
+            ?'Record a founder share purchase at the approved price. It remains an active holding until marked sold or cancelled. No currency is transferred automatically.'
+            :'Reserve shares at the quoted price. They remain in your portfolio until settled as sold or cancelled. Arrange payments in-game with the owner.';
         updateShareQuote();openModal('share-modal',id);
     }
 
@@ -1110,8 +1118,7 @@
 
     async function changeShareOrder(id,status){
         if(!requireAccount()||!['settled','cancelled'].includes(status))return;
-        const existing=(marketState.shareOrders||[]).find(o=>o.id===id);
-        if(!await confirm(status==='settled'?(existing&&ownOrder(existing)?'Confirm your own share allocation has been recorded in-game?':'Confirm that the in-game payment and share transfer have been completed?'):'Cancel this purchase request?'))return;
+        if(!await confirm(status==='settled'?'Confirm this share sale has been completed in-game? The shares will be removed from the active portfolio.':'Cancel this purchase request?'))return;
         try{await mutateState(function(state){
             const order=(state.shareOrders||[]).find(o=>o.id===id);
             if(!order||order.status!=='pending')throw new Error('Request is no longer pending.');
