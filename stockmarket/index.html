@@ -65,6 +65,7 @@
             .Modal.open,.Modal.open>.ModalCard,.Modal.open.closing,.Modal.open.closing>.ModalCard{animation:none!important}
         }
     </style>
+    <link rel="stylesheet" href="overview.css?v=1">
 </head>
 <body>
 <div class="Shell">
@@ -93,12 +94,26 @@
     </section>
 
     <nav class="Tabs">
+        <button class="Tab" data-tab="overview" onclick="setTab('overview')">Overview</button>
         <button class="Tab active" data-tab="market" onclick="setTab('market')">Market</button>
         <button class="Tab" data-tab="mine" onclick="setTab('mine')">My Businesses</button>
         <button class="Tab" data-tab="portfolio" onclick="setTab('portfolio')">My Shares</button>
         <button class="Tab" data-tab="moderation" id="moderation-tab" onclick="setTab('moderation')" hidden>Moderation <span class="Badge" id="moderation-count">0</span></button>
     </nav>
 
+
+    <section id="view-overview" hidden>
+        <div id="overview-empty" class="Panel Empty" hidden></div>
+        <div id="overview-content" hidden>
+            <div class="Panel PortfolioPanel">
+                <div class="PortfolioHeader"><div><div class="PortfolioLabel" id="overview-label">Total portfolio value</div><div id="overview-value" class="PortfolioValue">—</div><div id="overview-gain" class="PortfolioGain MarketFlat">—</div></div><span class="PortfolioLive" id="overview-live" role="status">Connecting…</span></div>
+                <div class="PortfolioMetrics"><div class="PortfolioMetric"><small>Invested (settled)</small><strong id="overview-invested">—</strong></div><div class="PortfolioMetric"><small>Stocks held</small><strong id="overview-count">—</strong></div><div class="PortfolioMetric"><small>Shares held</small><strong id="overview-shares">—</strong></div><div class="PortfolioMetric"><small>Pending purchases</small><strong id="overview-pending">—</strong></div></div>
+                <div class="PortfolioToolbar"><div class="PortfolioSymbol"><span class="material-symbols-outlined">monitoring</span>PORTFOLIO <span class="Hint" id="overview-interval"></span></div><div class="PortfolioOptions" aria-label="Chart settings"><button class="PortfolioOption" data-range="1D">1D</button><button class="PortfolioOption" data-range="1W">1W</button><button class="PortfolioOption" data-range="1M">1M</button><button class="PortfolioOption active" data-range="ALL">All</button><span style="height:19px;width:1px;background:#e3e6eb;margin:0 3px"></span><button class="PortfolioOption active" data-chart="candles" aria-label="Candlesticks" title="Candlesticks"><span class="material-symbols-outlined">candlestick_chart</span></button><button class="PortfolioOption" data-chart="line" aria-label="Line chart" title="Line chart"><span class="material-symbols-outlined">show_chart</span></button></div></div>
+                <div class="PortfolioChart" id="overview-chart"></div><div class="PortfolioReadout" id="overview-readout">Hover or tap a candle to inspect its value.</div><div class="PortfolioNote" id="overview-note"></div>
+            </div>
+            <div class="Panel PortfolioDetails"><button class="PortfolioToggle" id="overview-toggle" aria-expanded="false" aria-controls="overview-details"><span id="overview-holdings-label">Detailed holdings</span><span class="material-symbols-outlined">expand_more</span></button><div class="PortfolioCollapse" id="overview-details" inert><div class="PortfolioInner"><div class="PortfolioHoldings" id="overview-holdings"></div></div></div></div>
+        </div>
+    </section>
     <section id="view-market">
         <div class="Toolbar">
             <div class="Search"><span class="material-symbols-outlined">search</span><input id="market-search" type="search" placeholder="Search businesses, owners, industries…" oninput="renderMarket()"></div>
@@ -189,6 +204,7 @@
     <button onclick="location.href='../#opened-apps'" aria-label="Opened apps"><span class="material-symbols-outlined">select_window</span></button>
 </nav>
 
+<script src="overview.js?v=1"></script>
 <script>
 (function(){
     'use strict';
@@ -219,7 +235,9 @@
     let marketState = emptyState();
     let activeTab = 'market';
     let activeBusinessId = null;
-    let mutationQueue = Promise.resolve();
+    let mutationQueue = Promise.resolve(), market_mutations=0, market_generation=0;
+    let market_loaded=false,market_last_sync=0,market_sync_error=false,market_polling=false;
+    let portfolio_overview=null;
 
     function emptyState(){
         return {version:3,businesses:[],archivedBusinesses:[],shareOrders:[],updatedAt:0};
@@ -327,7 +345,7 @@
         if(!business||business.id===GI_LISTING_ID||!market_role.ready||nonprofit_busy||(!isAdmin()&&!isBusinessOwner(business)))return;
         const nonprofit=!isNonprofit(business);
         if(nonprofit&&!isAdmin()&&market_role.used>=market_role.limit)return;
-        nonprofit_busy=true;
+        nonprofit_busy=true;market_generation++;
         try{
             if(!await confirm((nonprofit?'Register ':'Remove non-profit status from ')+business.name+'?'))return;
             const result=await window.TechtobyAccount.stockMarketRequest({method:'PATCH',body:JSON.stringify({id:String(id),nonprofit})});
@@ -339,12 +357,14 @@
     }
 
     async function mutateState(mutator){
+        market_mutations++;market_generation++;
         mutationQueue=mutationQueue.catch(function(){}).then(async function(){
             const fresh=await fetchRemoteState();
             await mutator(fresh);
             marketState=await saveRemoteState(fresh);
+            market_loaded=true;market_last_sync=Date.now();market_sync_error=false;
             renderAll();
-        });
+        }).finally(()=>market_mutations--);
         return mutationQueue;
     }
 
@@ -549,7 +569,7 @@
     async function changeFranchise(parent_id,business_id,linked){
         const parent=businessById(parent_id),business=businessById(business_id);
         if(!parent||!business||!canManageFranchises(parent)||franchise_busy)return;
-        franchise_busy=true;busy_modal_id='franchise-modal';renderFranchiseModal();
+        franchise_busy=true;market_generation++;busy_modal_id='franchise-modal';renderFranchiseModal();
         try{
             if(!await confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to ':' from ')+parent.name+'?'))return;
             const result=await window.TechtobyAccount.stockMarketRequest({method:'PATCH',body:JSON.stringify({action:'franchise',parentId:String(parent_id),businessId:String(business_id),linked})});
@@ -661,18 +681,20 @@
         renderMine();
         renderModeration();
         renderPortfolio();
+        if(activeTab==='overview'&&portfolio_overview)portfolio_overview.Render();
         if(!modal_transitioning&&activeBusinessId&&document.getElementById('business-modal').classList.contains('open')) renderBusinessDetail(activeBusinessId);
         if(!modal_transitioning&&!franchise_busy&&document.getElementById('franchise-modal').classList.contains('open'))renderFranchiseModal();
     }
 
     function setTab(tab){
         activeTab=tab;
-        ['market','mine','portfolio','moderation'].forEach(function(name){
+        ['overview','market','mine','portfolio','moderation'].forEach(function(name){
             document.getElementById('view-'+name).hidden=name!==tab;
             const button=document.querySelector('.Tab[data-tab="'+name+'"]');
             if(button) button.classList.toggle('active',name===tab);
         });
         if(tab==='moderation'&&!isAdmin()) setTab('market');
+        if(tab==='overview'&&portfolio_overview){portfolio_overview.Enter();pollMarket(true);}
     }
     window.setTab=setTab;
 
@@ -1186,8 +1208,10 @@
         renderAccount();
         try{
             marketState=await fetchRemoteState();
+            market_loaded=true;market_last_sync=Date.now();market_sync_error=false;
             renderAll();
         }catch(error){
+            market_sync_error=true;if(activeTab==='overview')portfolio_overview.Render();
             document.getElementById('market-grid').innerHTML='<div class="Empty"><span class="material-symbols-outlined">cloud_off</span>Could not load Stock Market data.<br>'+escapeHtml(error.message)+'</div>';
         }
     }
@@ -1199,8 +1223,25 @@
         }
     });
 
-    load();
-    setInterval(function(){if(franchise_busy||nonprofit_busy)return;fetchRemoteState().then(function(state){if(!franchise_busy&&!nonprofit_busy){marketState=state;renderAll();}}).catch(function(){});},15000);
+    portfolio_overview=new window.PortfolioOverview({account,ownOrder,businessById,currentPrice,giFranchises,eligibleReports,shareTotals,money,priceLabel,openBusinessDetail,gi_id:GI_LISTING_ID,earnings_multiple:EARNINGS_MULTIPLE,share_supply:SHARE_SUPPLY,getState:()=>marketState,getStatus:()=>({loaded:market_loaded,last_sync:market_last_sync,error:market_sync_error,visible:activeTab==='overview'})});
+    async function pollMarket(force=false){
+        if(document.hidden||market_polling||market_mutations||franchise_busy||nonprofit_busy)return;
+        if(!force&&Date.now()-market_last_sync<(activeTab==='overview'?5000:15000))return;
+        market_polling=true;const generation=market_generation;
+        try{
+            const result=await fetchJson(API_BASE+'/stockmarket',{cache:'no-store'});
+            if(generation!==market_generation||market_mutations||franchise_busy||nonprofit_busy)return;
+            if(account()&&(!market_role.ready||Date.now()-(pollMarket.role_at||0)>=30000)){
+                try{const role=await window.TechtobyAccount.stockMarketRequest();if(generation!==market_generation)return;applyMarketRole(role);pollMarket.role_at=Date.now();}catch(error){market_role={admin:false,used:0,limit:3,ready:false};}
+            }else if(!account())market_role={admin:false,used:0,limit:3,ready:false};
+            if(generation!==market_generation)return;
+            marketState=acceptMarket(result);market_loaded=true;market_last_sync=Date.now();market_sync_error=false;renderAll();
+        }catch(error){if(generation===market_generation){market_sync_error=true;if(activeTab==='overview')portfolio_overview.Render();}}
+        finally{market_polling=false;}
+    }
+    market_polling=true;load().finally(()=>{market_polling=false;pollMarket.role_at=Date.now();});
+    setInterval(()=>pollMarket(),1000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)pollMarket(true);});
 })();
 </script>
 </body>

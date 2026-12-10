@@ -1,0 +1,179 @@
+(function(){
+'use strict';
+const ranges={'1D':86400000,'1W':604800000,'1M':2592000000};
+const get=id=>document.getElementById(id);
+const trend=value=>value===null?'MarketFlat':value>0?'MarketUp':value<0?'MarketDown':'MarketFlat';
+const round=value=>Math.round(value*100)/100;
+function priceEvents(api,business,state){
+    const events=[];
+    for(const source of business.id===api.gi_id?api.giFranchises(state):[business]){
+        for(const report of api.eligibleReports(source,true)){
+            const at=Math.max(Number(report.submittedAt)||0,Number(report.moderatedAt)||0);
+            if(at>0)events.push({at,id:String(source.id),profit:Number(report.revenue)-Number(report.expenses)});
+        }
+    }
+    events.sort((a,b)=>a.at-b.at);
+    const totals=new Map(),points=[];let price=0;
+    for(let i=0;i<events.length;){
+        const at=events[i].at;
+        while(i<events.length&&events[i].at===at){
+            const e=events[i++],t=totals.get(e.id)||{profit:0,count:0,price:0};
+            price-=t.price;t.profit+=e.profit;t.count++;
+            t.price=round(Math.max(0,t.profit+Math.max(0,t.profit/t.count)*api.earnings_multiple)/api.share_supply);
+            price+=t.price;totals.set(e.id,t);
+        }
+        points.push({at,price:round(price)});
+    }
+    return points;
+}
+function buildOverview(api,state,now=Date.now()){
+    const groups=new Map(),holdings=[],events=[];
+    let invested=0,pending=0,shares=0,priced_invested=0,known_value=0,unpriced=0;
+    for(const order of state.shareOrders||[]){
+        if(!api.ownOrder(order)||!['pending','settled'].includes(order.status))continue;
+        const id=String(order.businessId);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(order);
+    }
+    for(const [id,orders] of groups){
+        const active=api.businessById(id,state),business=active||(state.archivedBusinesses||[]).find(b=>String(b.id)===id)||{id,name:'Delisted business',ticker:'—'};
+        const settled=orders.filter(o=>o.status==='settled'),price=active?api.currentPrice(active,state):null,t=api.shareTotals(orders,price);
+        pending+=t.pending;invested+=t.spent;shares+=t.quantity;if(!settled.length)continue;
+        const prices=active?priceEvents(api,active,state):[],previous=prices.length>1?prices[prices.length-2].price:null;
+        holdings.push({id,name:business.name,ticker:business.ticker,active:!!active,quantity:t.quantity,spent:t.spent,value:t.value,gain:t.gain,price,change:price===null||previous===null?null:round(price-previous)});
+        if(price===null){unpriced++;continue;}
+        priced_invested+=t.spent;known_value+=t.value;
+        for(const p of prices)if(p.at<=now)events.push({at:p.at,id,price:p.price,kind:0});
+        for(const o of settled){
+            const at=Math.min(now,Math.max(Number(o.createdAt)||0,Number(o.updatedAt)||0)||now);
+            events.push({at,id,quantity:Number(o.quantity),quote:Number(o.unitPrice),kind:1});
+        }
+    }
+    // A timestamp is a single observation; do not fabricate intratimestamp moves.
+    events.sort((a,b)=>a.at-b.at||a.kind-b.kind);
+    const quantities=new Map(),prices=new Map(),points=[];let total=0,owned=0;
+    for(let i=0;i<events.length;){
+        const at=events[i].at;
+        while(i<events.length&&events[i].at===at){
+            const e=events[i++],quantity=quantities.get(e.id)||0,old_price=prices.get(e.id);
+            if(e.kind===0){total+=quantity*(e.price-(old_price??e.price));prices.set(e.id,e.price);}
+            else{const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;owned+=e.quantity;}
+        }
+        if(owned>0){const value=round(total);if(!points.length||points[points.length-1].value!==value)points.push({at,value});}
+    }
+    const current=round(known_value);
+    if(holdings.length>unpriced&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current});
+    return {holdings:holdings.sort((a,b)=>(b.value??-1)-(a.value??-1)||String(a.ticker).localeCompare(String(b.ticker))),invested,pending,shares,unpriced,known_value:current,priced_invested,points,now};
+}
+function candlesFor(points,now,range){
+    if(!points.length)return {candles:[],interval:0};
+    const span=ranges[range]||Math.max(3600000,now-points[0].at);
+    const intervals=[60000,300000,900000,3600000,14400000,86400000,604800000,2592000000];
+    const interval=intervals.find(v=>span/v<=80)||Math.ceil(span/80/86400000)*86400000;
+    const start=ranges[range]?now-ranges[range]:points[0].at;
+    let prior=null;const selected=[];
+    for(const p of points){if(p.at<start)prior=p;else if(p.at<=now)selected.push(p);}
+    if(prior)selected.unshift({at:start,value:prior.value});
+    if(!selected.length)return {candles:[],interval};
+    const buckets=new Map();let last=selected[0].value;
+    for(const p of selected){
+        const at=Math.floor(p.at/interval)*interval;let c=buckets.get(at);
+        if(!c){c={at,open:last,high:Math.max(last,p.value),low:Math.min(last,p.value),close:p.value};buckets.set(at,c);}
+        else{c.high=Math.max(c.high,p.value);c.low=Math.min(c.low,p.value);c.close=p.value;}last=p.value;
+    }
+    // Carry the last observed value forward, without generating fake price fluctuations.
+    const end=Math.floor(now/interval)*interval;
+    if(!buckets.has(end))buckets.set(end,{at:end,open:last,high:last,low:last,close:last});
+    return {candles:[...buckets.values()],interval,start:Math.floor(start/interval)*interval,end};
+}
+class PortfolioOverview{
+    constructor(api){
+        this.Api=api;this.Range='ALL';this.Chart='candles';this.Open=false;this.Data=null;this.Key='';this.Account=null;this.LastValue=null;
+        get('overview-toggle').onclick=()=>this.Toggle(!this.Open);
+        for(const b of document.querySelectorAll('#view-overview [data-range],#view-overview [data-chart]')){
+            b.setAttribute('aria-pressed',String(b.classList.contains('active')));
+            b.onclick=()=>{
+                if(b.dataset.range)this.Range=b.dataset.range;else this.Chart=b.dataset.chart;
+                for(const option of document.querySelectorAll('#view-overview [data-range],#view-overview [data-chart]')){
+                    const active=option.dataset.range?option.dataset.range===this.Range:option.dataset.chart===this.Chart;
+                    option.classList.toggle('active',active);option.setAttribute('aria-pressed',String(active));
+                }
+                this.Draw();
+            };
+        }
+        if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>this.Draw()).observe(get('overview-chart'));
+        else window.addEventListener('resize',()=>this.Draw());
+    }
+    Signed(value){return (value>0?'+':value<0?'−':'')+this.Api.money(Math.abs(value));}
+    Enter(){const view=get('view-overview');view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');this.Key='';this.Render();}
+    Toggle(open){this.Open=open;get('overview-toggle').setAttribute('aria-expanded',String(open));const panel=get('overview-details');panel.classList.toggle('open',open);panel.inert=!open;}
+    Render(){
+        const api=this.Api,status=api.getStatus(),user=api.account(),key=user?String(user.id??user.username):null;
+        if(key!==this.Account){this.Account=key;this.Key='';this.LastValue=null;this.Toggle(false);}
+        const empty=get('overview-empty'),content=get('overview-content');
+        if(!user||!status.loaded){content.hidden=true;empty.hidden=false;empty.textContent=!user?'Sign in through Settings to view your stock portfolio.':status.error?'Could not connect to the Stock Market. Retrying…':'Loading your portfolio…';this.Data=null;return;}
+        empty.hidden=true;content.hidden=false;
+        const live=get('overview-live');live.dataset.status=status.error?'error':status.last_sync?'live':'loading';
+        live.textContent=status.error?'Connection lost · retrying':status.last_sync?'Live · '+new Date(status.last_sync).toLocaleTimeString():'Connecting…';
+        const d=this.Data=buildOverview(api,api.getState()),has_priced=d.holdings.length>d.unpriced;
+        const value=get('overview-value'),next=has_priced||!d.holdings.length?api.money(d.known_value):'—';
+        get('overview-label').textContent=d.unpriced?'Known portfolio value':'Total portfolio value';
+        if(this.LastValue!==next){value.textContent=next;value.classList.remove('flash');if(this.LastValue!==null){void value.offsetWidth;value.classList.add('flash');}this.LastValue=next;}
+        const difference=round(d.known_value-d.priced_invested),gain=get('overview-gain');
+        gain.className='PortfolioGain '+trend(has_priced?difference:null);
+        gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):d.holdings.length?'Valuation unavailable':'No settled shares yet';
+        get('overview-invested').textContent=api.money(d.invested);get('overview-count').textContent=d.holdings.length.toLocaleString();get('overview-shares').textContent=d.shares.toLocaleString();get('overview-pending').textContent=api.money(d.pending);
+        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Settled shares × approved simulated prices. History is reconstructed from reports and settlements using current GLHM membership; purchases can increase total value without investment gains. No fabricated price ticks.';
+        get('overview-holdings-label').textContent='Detailed holdings ('+d.holdings.length+')';this.Holdings(d.holdings);this.Draw();
+    }
+    Holdings(holdings){
+        const host=get('overview-holdings'),signature=JSON.stringify(holdings);
+        if(host.dataset.signature===signature)return;host.dataset.signature=signature;host.replaceChildren();
+        if(!holdings.length){const msg=document.createElement('div');msg.className='Empty';msg.textContent='No settled shares. Pending requests appear in My Shares.';host.append(msg);return;}
+        const header=document.createElement('div');header.className='PortfolioRow header';
+        for(const title of ['Stock','Shares','Price / share','Current value','Gain / loss','Trend']){const col=document.createElement('span');col.textContent=title;header.append(col);}host.append(header);
+        for(const h of holdings){
+            const row=document.createElement('div');row.className='PortfolioRow';
+            const name=document.createElement('button');name.type='button';name.textContent=h.ticker||'—';name.disabled=!h.active;
+            const sub=document.createElement('small');sub.textContent=h.name+(h.active?'':' · Delisted');name.append(sub);name.onclick=()=>this.Api.openBusinessDetail(h.id);row.append(name);
+            const cell=(label,value,cls='')=>{const col=document.createElement('div');col.className='PortfolioCell '+cls;const caption=document.createElement('small');caption.textContent=label;col.append(caption,document.createTextNode(value));row.append(col);};
+            cell('Shares',h.quantity.toLocaleString());cell('Price / share',this.Api.priceLabel(h.price));cell('Current value',this.Api.priceLabel(h.value));cell('Gain / loss',h.gain===null?'—':this.Signed(h.gain),trend(h.gain));
+            const direction=document.createElement('div');direction.className='PortfolioTrend '+trend(h.change);
+            const icon=document.createElement('span');icon.className='material-symbols-outlined';icon.textContent=h.change===null?'help_outline':h.change>0?'trending_up':h.change<0?'trending_down':'trending_flat';
+            const label=h.change===null?'No comparison':h.change>0?'Up':h.change<0?'Down':'Stalling';
+            direction.append(icon,document.createTextNode(' '+label+(h.change===null||h.change===0?'':' '+this.Signed(h.change))));direction.title='Change since previous approved price observation';row.append(direction);host.append(row);
+        }
+    }
+    Draw(){
+        const host=get('overview-chart');if(!this.Data||!this.Api.getStatus().visible||host.clientWidth<20)return;
+        const width=host.clientWidth,height=host.clientHeight,{candles,interval,start,end}=candlesFor(this.Data.points,this.Data.now,this.Range);
+        const key=JSON.stringify([width,height,this.Range,this.Chart,candles,interval,start,end]);if(key===this.Key)return;this.Key=key;host.replaceChildren();
+        const readout=get('overview-readout');
+        if(!candles.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No priced holdings in this period. Settled shares with approved prices will appear here.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
+        const interval_label=interval<3600000?interval/60000+'m':interval<86400000?interval/3600000+'h':Math.round(interval/86400000)+'D';
+        get('overview-interval').textContent='· '+interval_label+' '+(this.Chart==='candles'?'candles':'close');
+        const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Portfolio value history; use left and right arrow keys to inspect candles');svg.setAttribute('tabindex','0');
+        const left=10,right=width-82,top=17,bottom=height-30,plot_width=right-left,plot_height=bottom-top;
+        let low=Math.min(...candles.map(c=>c.low)),high=Math.max(...candles.map(c=>c.high));
+        const padding=Math.max((high-low)*.12,Math.abs(high)*.008,.01);low=Math.max(0,low-padding);high+=padding;
+        const span=Math.max(interval,end-start+interval),x=at=>left+(at-start+interval/2)/span*plot_width,y=v=>bottom-(v-low)/(high-low)*plot_height;
+        const el=(tag,attrs,text)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;svg.append(node);return node;};
+        const axis=v=>'$'+Number(v).toLocaleString(undefined,{notation:Math.abs(v)>=100000?'compact':'standard',maximumFractionDigits:Math.abs(v)<1?3:2});
+        for(let i=0;i<=5;i++){const v=high-(high-low)*i/5,yy=y(v);el('line',{x1:left,y1:yy,x2:right,y2:yy,stroke:'#e6e9ed'});el('text',{x:right+7,y:yy+4,fill:'#596373'},axis(v));}
+        const ticks=width<450?3:5;
+        for(let i=0;i<=ticks;i++){const at=start+span*i/ticks,xx=left+plot_width*i/ticks;el('line',{x1:xx,y1:top,x2:xx,y2:bottom,stroke:'#edf0f3'});el('text',{x:xx,y:bottom+17,fill:'#657080','text-anchor':i===0?'start':i===ticks?'end':'middle','font-size':10},new Date(at).toLocaleString(undefined,span<=90000000?{hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric'}));}
+        el('line',{x1:right,y1:top,x2:right,y2:bottom,stroke:'#cdd1d9'});
+        const body_width=Math.max(2,Math.min(13,plot_width*interval/span*.7));
+        if(this.Chart==='candles'){
+            for(const c of candles){const xx=x(c.at),color=c.close>c.open?'#008f7b':c.close<c.open?'#d54750':'#85919b';el('line',{x1:xx,y1:y(c.high),x2:xx,y2:y(c.low),stroke:color});el('rect',{x:xx-body_width/2,y:Math.min(y(c.open),y(c.close))-.5,width:body_width,height:Math.max(1.5,Math.abs(y(c.close)-y(c.open))),fill:color});}
+        }else{let d='M '+x(candles[0].at)+' '+y(candles[0].close);for(const c of candles.slice(1))d+=' H '+x(c.at)+' V '+y(c.close);el('path',{d,fill:'none',stroke:'#008f7b','stroke-width':1.8});}
+        const latest=candles.at(-1),yy=y(latest.close);
+        el('line',{x1:left,y1:yy,x2:right,y2:yy,stroke:'#008f7b','stroke-dasharray':'3 4'});
+        el('rect',{x:right,y:yy-10,width:82,height:20,fill:'#008f7b'});el('text',{x:right+41,y:yy+4,fill:'#fff','text-anchor':'middle'},axis(latest.close));
+        const cv=el('line',{x1:0,y1:top,x2:0,y2:bottom,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'}),ch=el('line',{x1:left,y1:0,x2:right,y2:0,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'});
+        let selected=candles.length-1;const money=this.Api.money;
+        function inspect(index,show=true){selected=Math.max(0,Math.min(candles.length-1,index));const c=candles[selected],xx=x(c.at),yy=y(c.close);cv.setAttribute('x1',xx);cv.setAttribute('x2',xx);ch.setAttribute('y1',yy);ch.setAttribute('y2',yy);cv.setAttribute('visibility',show?'visible':'hidden');ch.setAttribute('visibility',show?'visible':'hidden');readout.textContent=new Date(c.at).toLocaleString()+' · O '+money(c.open)+'  H '+money(c.high)+'  L '+money(c.low)+'  C '+money(c.close);}
+        function pointer(e){const rect=svg.getBoundingClientRect(),xx=(e.clientX-rect.left)*width/rect.width;let nearest=0;for(let i=1;i<candles.length;i++)if(Math.abs(x(candles[i].at)-xx)<Math.abs(x(candles[nearest].at)-xx))nearest=i;inspect(nearest);}
+        svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);svg.addEventListener('pointerleave',()=>inspect(candles.length-1,false));svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(selected+(e.key==='ArrowLeft'?-1:1));}});svg.addEventListener('blur',()=>inspect(candles.length-1,false));host.append(svg);inspect(candles.length-1,false);
+    }
+}
+window.PortfolioOverview=PortfolioOverview;
+})();
