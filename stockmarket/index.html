@@ -159,6 +159,15 @@
     </div>
 </div>
 
+<div class="Modal" id="franchise-modal" onclick="if(event.target===this)closeModal('franchise-modal')">
+    <div class="ModalCard" role="dialog" aria-modal="true" aria-labelledby="franchise-title">
+        <div class="ModalHead"><h2 id="franchise-title">Franchises</h2><button class="Btn IconBtn" aria-label="Close" onclick="closeModal('franchise-modal')"><span class="material-symbols-outlined">close</span></button></div>
+        <p class="Hint" id="franchise-subtitle"></p>
+        <div class="Search"><span class="material-symbols-outlined">search</span><input id="franchise-search" type="search" placeholder="Search business name or ticker" aria-label="Search franchises"></div>
+        <div class="GiManage" id="franchise-results" style="margin-top:10px"></div>
+        <div class="ModalActions"><button class="Btn" onclick="closeModal('franchise-modal')">Done</button></div>
+    </div>
+</div>
 <div class="Modal" id="share-modal" onclick="if(event.target===this)closeModal('share-modal')">
     <div class="ModalCard"><div class="ModalHead"><h2>Prebuy shares</h2><button class="Btn IconBtn" onclick="closeModal('share-modal')"><span class="material-symbols-outlined">close</span></button></div>
     <div class="Notice info" id="share-notice">Reserve shares at the quoted price, then arrange in-game payment with the owner. No automatic transfer takes place.</div>
@@ -193,6 +202,7 @@
     // Exact Roblox usernames, case-insensitive.
     let market_role={admin:false,used:0,limit:3,ready:false};
     let nonprofit_ids=new Set(),nonprofit_busy=false;
+    let franchise_parent_id=null,franchise_mode='manage',franchise_busy=false;
 
     const GI_TICKER = 'GLHM';
     const GI_LISTING_ID = 'glhm-nonprofit';
@@ -434,8 +444,16 @@
         return reports[reports.length-1]||null;
     }
 
+    function franchiseParentId(business){
+        return business.franchiseParentId||(business.giFranchise===true?GI_LISTING_ID:null);
+    }
+
+    function franchisesFor(parent_id,state=marketState){
+        return state.businesses.filter(b=>String(franchiseParentId(b)||'')===String(parent_id));
+    }
+
     function giFranchises(state=marketState){
-        return state.businesses.filter(function(b){return b.giFranchise===true && String(b.id)!==GI_LISTING_ID;});
+        return franchisesFor(GI_LISTING_ID,state);
     }
 
     function giMetrics(businesses, approved_only){
@@ -460,9 +478,87 @@
         return Number(value).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
     }
 
-    function giBadge(){
-        return '<span class="GiBadge"><span class="material-symbols-outlined" style="font-size:13px">account_tree</span> GI Franchise · GLHM</span>';
+    function franchiseBadge(business){
+        const parent=businessById(franchiseParentId(business));
+        if(!parent)return '';
+        return '<span class="GiBadge"><span class="material-symbols-outlined" style="font-size:13px">account_tree</span> Franchise · '+escapeHtml(parent.ticker||parent.name)+'</span>';
     }
+
+    function canManageFranchises(parent){
+        return !!parent&&isNonprofit(parent)&&market_role.ready&&(isAdmin()||isBusinessOwner(parent));
+    }
+
+    function franchiseControls(parent){
+        if(!isNonprofit(parent))return '';
+        return '<div class="DetailActions" aria-label="Franchise controls">'+
+            (canManageFranchises(parent)?'<button class="Btn primary" id="franchise-link-button" type="button"><span class="material-symbols-outlined">add_link</span> Link Franchise</button>':'')+
+            '<button class="Btn" id="franchise-manage-button" type="button"><span class="material-symbols-outlined">account_tree</span> '+(canManageFranchises(parent)?'Manage Franchises':'View Franchises')+' ('+franchisesFor(parent.id).length+')</button></div>';
+    }
+
+    function bindFranchiseControls(parent){
+        const link=document.getElementById('franchise-link-button'),manage=document.getElementById('franchise-manage-button');
+        if(link)link.onclick=()=>openFranchiseModal(parent.id,'link');
+        if(manage)manage.onclick=()=>openFranchiseModal(parent.id,'manage');
+    }
+
+    function wouldCreateCycle(parent_id,child_id){
+        const visited=new Set([String(child_id)]);
+        let cursor=String(parent_id);
+        while(cursor){
+            if(visited.has(cursor))return true;
+            visited.add(cursor);
+            const parent=businessById(cursor);
+            cursor=parent?franchiseParentId(parent):null;
+        }
+        return false;
+    }
+
+    async function openFranchiseModal(parent_id,mode){
+        const parent=businessById(parent_id);
+        if(!parent||!isNonprofit(parent)||franchise_busy||modal_transitioning||(mode==='link'&&!canManageFranchises(parent)))return;
+        franchise_parent_id=String(parent_id);franchise_mode=mode;
+        document.getElementById('franchise-search').value='';
+        renderFranchiseModal();
+        if(await openModal('franchise-modal',parent_id))document.getElementById('franchise-search').focus({preventScroll:true});
+    }
+
+    function renderFranchiseModal(){
+        const parent=businessById(franchise_parent_id),host=document.getElementById('franchise-results');
+        host.replaceChildren();
+        if(!parent||!isNonprofit(parent)){host.textContent='This non-profit is no longer available.';return;}
+        const linking=franchise_mode==='link',manager=canManageFranchises(parent);
+        document.getElementById('franchise-title').textContent=linking?'Link Franchise':manager?'Manage Franchises':'View Franchises';
+        document.getElementById('franchise-subtitle').textContent=parent.name+' ('+parent.ticker+') · '+franchisesFor(parent.id).length+' linked';
+        const query=document.getElementById('franchise-search').value.trim().toLowerCase();
+        if(linking&&!manager){host.textContent='Permission denied.';return;}
+        const candidates=(linking?marketState.businesses.filter(b=>String(b.id)!==String(parent.id)&&!franchiseParentId(b)&&!wouldCreateCycle(parent.id,b.id)):franchisesFor(parent.id))
+            .filter(b=>[b.name,b.ticker].some(v=>String(v||'').toLowerCase().includes(query)))
+            .sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+        if(!candidates.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent=query?'No matching businesses.':linking?'No eligible businesses to link.':'No linked franchises yet.';host.append(empty);return;}
+        for(const business of candidates){
+            const row=document.createElement('div');row.className='GiManageRow';
+            const label=document.createElement('div');label.style.minWidth='0';
+            const name=document.createElement('div');name.className='ReportTitle';name.textContent=business.name;
+            const ticker=document.createElement('div');ticker.className='ReportMeta';ticker.textContent=business.ticker+' · @'+(business.ownerUsername||'Unknown');
+            label.append(name,ticker);row.append(label);
+            if(manager){const button=document.createElement('button');button.type='button';button.className='Btn '+(linking?'primary':'danger');button.textContent=linking?'Link':'Unlink';button.disabled=franchise_busy;button.onclick=()=>changeFranchise(parent.id,business.id,linking);row.append(button);}
+            host.append(row);
+        }
+    }
+
+    async function changeFranchise(parent_id,business_id,linked){
+        const parent=businessById(parent_id),business=businessById(business_id);
+        if(!parent||!business||!canManageFranchises(parent)||franchise_busy)return;
+        franchise_busy=true;busy_modal_id='franchise-modal';renderFranchiseModal();
+        try{
+            if(!await confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to ':' from ')+parent.name+'?'))return;
+            const result=await window.TechtobyAccount.stockMarketRequest({method:'PATCH',body:JSON.stringify({action:'franchise',parentId:String(parent_id),businessId:String(business_id),linked})});
+            applyMarketRole(result);marketState=acceptMarket(result);renderAll();
+        }catch(error){showMessage(error.message);}
+        finally{franchise_busy=false;if(busy_modal_id==='franchise-modal')busy_modal_id=null;renderFranchiseModal();}
+    }
+
+    document.getElementById('franchise-search').addEventListener('input',renderFranchiseModal);
 
     function getTrustLabel(business){
         const count=approvedReports(business).length;
@@ -501,7 +597,7 @@
         const status=latest?'<span class="Status approved"><span class="material-symbols-outlined" style="font-size:12px">verified</span> Approved report</span>':((business.reports||[]).some(function(r){return r.status==='pending';})?'<span class="Status pending">Pending reports</span>':'<span class="Status pending">No reports</span>');
         return '<article class="BusinessCard" onclick="openBusinessDetail(\''+escapeHtml(business.id)+'\')">'+
             '<div class="BusinessHead">'+logo+'<div style="min-width:0;flex:1"><div class="BusinessName">'+escapeHtml(business.name)+'</div><div class="Ticker">'+escapeHtml(business.ticker||'')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
-            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(business.giFranchise===true?'<div style="margin-top:8px">'+giBadge()+'</div>':'')+(isNonprofit(business)?'<div style="margin-top:6px">'+nonprofitBadge()+'</div>':'')+'</div>'+
+            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(franchiseParentId(business)?'<div style="margin-top:8px">'+franchiseBadge(business)+'</div>':'')+(isNonprofit(business)?'<div style="margin-top:6px">'+nonprofitBadge()+'</div>':'')+'</div>'+
             '<div class="MiniStats MarketMetrics"><div class="MiniStat"><small>Share price</small><strong>'+priceLabel(currentPrice(business))+'</strong></div><div class="MiniStat"><small>Last income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Last profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
             '<div style="display:flex;align-items:center;margin-top:11px">'+status+'<span class="Trust">'+escapeHtml(getTrustLabel(business))+'</span></div>'+
             '</article>';
@@ -522,7 +618,7 @@
         const grid=document.getElementById('market-grid');
         const search=String(document.getElementById('market-search').value||'').trim().toLowerCase();
         const list=[businessById(GI_LISTING_ID),...marketState.businesses].filter(function(b){
-            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description,isNonprofit(b)?'Non-profit organization':'',b.giFranchise===true?'GI franchise GLHM Golhem Industry':''].join(' ').toLowerCase();
+            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description,isNonprofit(b)?'Non-profit organization':'',franchiseParentId(b)?'Franchise '+(businessById(franchiseParentId(b))?.ticker||'')+' '+(businessById(franchiseParentId(b))?.name||''):''].join(' ').toLowerCase();
             return !search||hay.includes(search);
         }).sort(function(a,b){return (a.id===GI_LISTING_ID?-1:b.id===GI_LISTING_ID?1:String(a.name).localeCompare(String(b.name)));});
         grid.innerHTML=list.length?list.map(businessCardHtml).join(''):'<div class="Empty"><span class="material-symbols-outlined">query_stats</span>No registered businesses found.</div>';
@@ -566,6 +662,7 @@
         renderModeration();
         renderPortfolio();
         if(!modal_transitioning&&activeBusinessId&&document.getElementById('business-modal').classList.contains('open')) renderBusinessDetail(activeBusinessId);
+        if(!modal_transitioning&&!franchise_busy&&document.getElementById('franchise-modal').classList.contains('open'))renderFranchiseModal();
     }
 
     function setTab(tab){
@@ -782,59 +879,15 @@
         const franchises=giFranchises();
         const verified=giMetrics(franchises,true);
         const provisional=giMetrics(franchises,false);
-        const admin_controls=isAdmin()?'<div class="SectionTitle">Manage GI franchises</div><div class="GiManage" id="gi-manage-list"></div><div class="Divider"></div>':'';
+        const parent=businessById(GI_LISTING_ID);
         document.getElementById('business-detail').innerHTML=
             '<div class="DetailHero"><div class="LogoPlaceholder"><span class="material-symbols-outlined">account_tree</span></div><div><h2>Golhem Industry <span class="Ticker">GLHM</span></h2><div class="DetailOwner">Non-profit parent organization · @dummtoby</div></div></div>'+
             '<p class="BusinessDesc" style="min-height:0">GLHM has no direct income or income reports. Its simulated market index is calculated entirely from its currently linked GI franchises.</p>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(2,1fr)"><div class="MiniStat"><small>Verified index (approved only)</small><strong>'+giPoints(verified.points)+' pts</strong></div><div class="MiniStat"><small>Provisional index (includes pending)</small><strong>'+giPoints(provisional.points)+' pts</strong></div><div class="MiniStat"><small>Combined approved franchise income</small><strong>'+money(verified.revenue)+'</strong></div><div class="MiniStat"><small>Combined approved franchise profit</small><strong>'+money(verified.profit)+'</strong></div></div>'+
             '<p class="Hint">Index = 100 points + combined net profit ÷ $1,000 (minimum 0). Each linked business contributes its latest eligible report in submission order. Pending reports affect only the provisional index; rejected reports are excluded. This index is separate from the simulated GLHM share price. Shares use the combined approved franchise valuations; diversification does not guarantee stability or returns.</p>'+
-            '<div class="Divider"></div>'+admin_controls+
-            '<div class="SectionTitle">GI Franchises ('+franchises.length+')</div><div class="GiManage" id="gi-franchise-list"></div><section id="profile-share-panel"></section>';
-        renderGiFranchiseLists(franchises);
+            '<div class="Divider"></div>'+franchiseControls(parent)+'<section id="profile-share-panel"></section>';
+        bindFranchiseControls(parent);
         renderShareBoard(businessById(GI_LISTING_ID));
-    }
-
-    function renderGiFranchiseLists(franchises){
-        const list=document.getElementById('gi-franchise-list');
-        if(!franchises.length) list.innerHTML='<div class="Empty">No businesses linked to GLHM yet.</div>';
-        franchises.forEach(function(business){
-            const row=document.createElement('button');
-            row.type='button';row.className='GiBusinessRow';
-            const latest=latestReport(business,true);
-            row.textContent=business.name+' ('+business.ticker+') · '+(latest?'Approved profit: '+money(Number(latest.revenue)-Number(latest.expenses)):'No approved reports');
-            row.onclick=function(){openBusinessDetail(business.id);};
-            list.appendChild(row);
-        });
-        const manage=document.getElementById('gi-manage-list');
-        if(!manage||!isAdmin()) return;
-        if(!marketState.businesses.length) manage.textContent='No registered businesses yet.';
-        marketState.businesses.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name));}).forEach(function(business){
-            const row=document.createElement('div');row.className='GiManageRow';
-            const label=document.createElement('span');label.textContent=business.name+' ('+business.ticker+')';
-            const button=document.createElement('button');button.type='button';button.className='Btn'+(business.giFranchise===true?' danger':'');
-            button.textContent=business.giFranchise===true?'Unlink':'Link to GLHM';
-            button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,button);};
-            row.append(label,button);manage.appendChild(row);
-        });
-    }
-
-    async function setGiFranchise(business_id, linked, button){
-        if(!isAdmin()||String(business_id)===GI_LISTING_ID) return;
-        const business=businessById(business_id);
-        if(!business) return;
-        if(!await confirm((linked?'Link ':'Unlink ')+business.name+(linked?' to GLHM?':' from GLHM?'))) return;
-        if(button) button.disabled=true;
-        try{
-            await mutateState(function(state){
-                if(!isAdmin()) throw new Error('Moderator access required.');
-                const target=state.businesses.find(function(b){return String(b.id)===String(business_id);});
-                if(!target) throw new Error('Business no longer exists.');
-                target.giFranchise=linked===true;
-                target.giFranchiseUpdatedAt=Date.now();
-                target.giFranchiseUpdatedBy=currentUsername();
-            });
-        }catch(error){showMessage(error.message);}
-        finally{if(button)button.disabled=false;}
     }
 
     function eligibleReports(business, approved_only){
@@ -1065,18 +1118,16 @@
         document.getElementById('business-detail').innerHTML=
             '<div class="DetailHero">'+logo+'<div><h2>'+escapeHtml(business.name)+' <span class="Ticker">'+escapeHtml(business.ticker||'')+'</span></h2><div class="DetailOwner">@'+escapeHtml(business.ownerUsername||'Unknown')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
             '<div class="DetailActions">'+ownerActions+(isBusinessOwner(business)?'<button class="Btn danger" id="delete-business-button" type="button"><span class="material-symbols-outlined">delete</span> Delete Business</button>':'')+'</div>'+
-            (business.giFranchise===true?'<div style="margin-bottom:10px">'+giBadge()+' <button class="Btn" id="gi-parent-button" type="button">View GLHM</button></div>':'')+
-            (isAdmin()?'<div style="margin-bottom:10px"><button class="Btn" id="gi-link-button" type="button">'+(business.giFranchise===true?'Unlink from GLHM':'Link to GLHM')+'</button></div>':'')+
-            designation+'<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
+            (franchiseParentId(business)?'<div style="margin-bottom:10px">'+franchiseBadge(business)+' <button class="Btn" id="franchise-parent-button" type="button">View parent organization</button></div>':'')+
+            designation+franchiseControls(business)+'<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="MiniStat"><small>Approved reports</small><strong>'+approved.length+'</strong></div><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Trust</small><strong>'+escapeHtml(getTrustLabel(business))+'</strong></div></div>'+
             '<div class="ProfileTabs" role="tablist" aria-label="Business details"><button type="button" class="Btn" id="profile-reports-tab" role="tab" aria-controls="profile-report-panel">Reports ('+reports.length+')</button><button type="button" class="Btn" id="profile-shares-tab" role="tab" aria-controls="profile-share-panel">Shares</button></div>'+
             '<section id="profile-report-panel" role="tabpanel">'+(reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>')+'</section><section id="profile-share-panel" role="tabpanel" hidden></section>';
         const designation_button=document.getElementById('nonprofit-toggle');
         if(designation_button)designation_button.onclick=()=>changeNonprofit(business.id);
-        const parent_button=document.getElementById('gi-parent-button');
-        if(parent_button) parent_button.onclick=function(){openBusinessDetail(GI_LISTING_ID);};
-        const link_button=document.getElementById('gi-link-button');
-        if(link_button) link_button.onclick=function(){setGiFranchise(business.id,business.giFranchise!==true,link_button);};
+        const parent_button=document.getElementById('franchise-parent-button');
+        if(parent_button)parent_button.onclick=()=>openBusinessDetail(franchiseParentId(business));
+        bindFranchiseControls(business);
         renderShareBoard(business);
         function selectDetailView(view){
             detail_view=view;
@@ -1149,7 +1200,7 @@
     });
 
     load();
-    setInterval(function(){fetchRemoteState().then(function(state){marketState=state;renderAll();}).catch(function(){});},15000);
+    setInterval(function(){if(franchise_busy||nonprofit_busy)return;fetchRemoteState().then(function(state){if(!franchise_busy&&!nonprofit_busy){marketState=state;renderAll();}}).catch(function(){});},15000);
 })();
 </script>
 </body>
