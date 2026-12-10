@@ -106,7 +106,7 @@
         <div id="overview-empty" class="Panel Empty" hidden></div>
         <div id="overview-content" hidden>
             <div class="Panel PortfolioPanel">
-                <div class="PortfolioHeader"><div><div class="PortfolioLabel" id="overview-label">Total portfolio value</div><div id="overview-value" class="PortfolioValue">—</div><div id="overview-gain" class="PortfolioGain MarketFlat">—</div></div><span class="PortfolioLive" id="overview-live" role="status">Connecting…</span></div>
+                <div class="PortfolioHeader"><div><div class="PortfolioLabel" id="overview-label">Total portfolio value</div><div id="overview-history-date" class="Hint" hidden></div><div id="overview-value" class="PortfolioValue">—</div><div id="overview-gain" class="PortfolioGain MarketFlat">—</div></div><span class="PortfolioLive" id="overview-live" role="status">Connecting…</span></div>
                 <div class="PortfolioMetrics"><div class="PortfolioMetric"><small>Active cost basis</small><strong id="overview-invested">—</strong></div><div class="PortfolioMetric"><small>Stocks held</small><strong id="overview-count">—</strong></div><div class="PortfolioMetric"><small>Shares held</small><strong id="overview-shares">—</strong></div><div class="PortfolioMetric"><small>Active orders</small><strong id="overview-pending">—</strong></div></div>
                 <div class="PortfolioToolbar"><div class="PortfolioSymbol"><span class="material-symbols-outlined">monitoring</span>PORTFOLIO <span class="Hint" id="overview-interval"></span></div><div class="PortfolioOptions" aria-label="Chart settings"><button class="PortfolioOption" data-range="1D">1D</button><button class="PortfolioOption" data-range="1W">1W</button><button class="PortfolioOption" data-range="1M">1M</button><button class="PortfolioOption active" data-range="ALL">All</button><span style="height:19px;width:1px;background:#e3e6eb;margin:0 3px"></span><button class="PortfolioOption active" data-chart="candles" aria-label="Candlesticks" title="Candlesticks"><span class="material-symbols-outlined">candlestick_chart</span></button><button class="PortfolioOption" data-chart="line" aria-label="Line chart" title="Line chart"><span class="material-symbols-outlined">show_chart</span></button></div></div>
                 <div class="PortfolioChart" id="overview-chart"></div><div class="PortfolioReadout" id="overview-readout">Hover or tap a candle to inspect its value.</div><div class="PortfolioNote" id="overview-note"></div>
@@ -204,7 +204,7 @@
     <button onclick="location.href='../#opened-apps'" aria-label="Opened apps"><span class="material-symbols-outlined">select_window</span></button>
 </nav>
 
-<script src="overview.js?v=4"></script>
+<script src="overview.js?v=5"></script>
 <script>
 (function(){
     'use strict';

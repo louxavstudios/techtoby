@@ -53,26 +53,33 @@ function buildOverview(api,state,now=Date.now()){
         if(!history_orders.length)continue;
         for(const p of prices)if(p.at<=now)events.push({at:p.at,id,price:p.price,kind:0});
         for(const order of history_orders){
-            const quantity=Number(order.quantity),quote=Number(order.unitPrice);
-            events.push({at:Number(order.createdAt),id,quantity,quote,kind:1});
-            if(order.status!=='pending')events.push({at:Number(order.updatedAt),id,quantity,kind:2});
+            const quantity=Number(order.quantity),quote=Number(order.unitPrice),cost=Number(order.total);
+            const basis=Number.isFinite(cost)?cost:Number.isFinite(quote)?quantity*quote:0;
+            events.push({at:Number(order.createdAt),id,quantity,quote,basis,kind:1});
+            if(order.status!=='pending')events.push({at:Number(order.updatedAt),id,quantity,basis,kind:2});
         }
     }
     // Process all price changes, purchases and closures at a timestamp together.
     events.sort((a,b)=>a.at-b.at||a.kind-b.kind);
     const quantities=new Map(),prices=new Map(),points=[];let total=0,observed_position=false;
+    let historical_basis=0,historical_shares=0,historical_orders=0;
     for(let j=0;j<events.length;){
         const at=events[j].at;
         while(j<events.length&&events[j].at===at){
             const e=events[j++],quantity=quantities.get(e.id)||0,old_price=prices.get(e.id);
             if(e.kind===0){total+=quantity*(e.price-(old_price??e.price));prices.set(e.id,e.price);}
-            else if(e.kind===1){const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;observed_position=true;}
-            else{const removed=Math.min(quantity,e.quantity);quantities.set(e.id,quantity-removed);total-=removed*(old_price??0);}
+            else if(e.kind===1){const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;historical_basis+=e.basis;historical_shares+=e.quantity;historical_orders++;observed_position=true;}
+            else{const removed=Math.min(quantity,e.quantity);quantities.set(e.id,quantity-removed);total-=removed*(old_price??0);historical_basis-=e.basis;historical_shares-=removed;historical_orders--;}
         }
-        if(observed_position){const value=round(Math.max(0,total));if(!points.length||points[points.length-1].value!==value||[...quantities.values()].some(q=>q>0))points.push({at,value});}
+        if(observed_position){
+            const value=round(Math.max(0,total)),count=[...quantities.values()].filter(q=>q>0).length;
+            const snapshot={known_value:value,invested:round(Math.max(0,historical_basis)),priced_invested:round(Math.max(0,historical_basis)),shares:Math.max(0,historical_shares),order_count:Math.max(0,historical_orders),count,unpriced:0};
+            const previous=points.at(-1);
+            if(!previous||previous.value!==value||count>0||previous.snapshot.order_count!==snapshot.order_count)points.push({at,value,snapshot});
+        }
     }
     const current=round(known_value);
-    if((points.length||holdings.length>unpriced)&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current});
+    if((points.length||holdings.length>unpriced)&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current,snapshot:{known_value:current,invested,priced_invested,shares,order_count,count:holdings.length,unpriced}});
     return {holdings:holdings.sort((a,b)=>(b.value??-1)-(a.value??-1)||String(a.ticker).localeCompare(String(b.ticker))),invested,order_count,shares,unpriced,known_value:current,priced_invested,points,now};
 }
 function candlesFor(points,now,range){
@@ -86,8 +93,8 @@ function candlesFor(points,now,range){
     for(const p of selected){
         const previous=candles.at(-1);
         if(previous&&previous.at===p.at){
-            previous.high=Math.max(previous.high,p.value);previous.low=Math.min(previous.low,p.value);previous.close=p.value;
-        }else candles.push({at:p.at,open:last,high:Math.max(last,p.value),low:Math.min(last,p.value),close:p.value,carry:!!p.carry});
+            previous.high=Math.max(previous.high,p.value);previous.low=Math.min(previous.low,p.value);previous.close=p.value;previous.snapshot=p.snapshot;
+        }else candles.push({at:p.at,open:last,high:Math.max(last,p.value),low:Math.min(last,p.value),close:p.value,carry:!!p.carry,snapshot:p.snapshot});
         last=p.value;
     }
     // Keep only actual observations, ordered by posting/transaction time.
@@ -101,11 +108,12 @@ function eventLayout(count,left,right){
 }
 class PortfolioOverview{
     constructor(api){
-        this.Api=api;this.Range='ALL';this.Chart='candles';this.Open=false;this.Data=null;this.Key='';this.Account=null;this.LastValue=null;
+        this.Api=api;this.Range='ALL';this.Chart='candles';this.Open=false;this.Data=null;this.Key='';this.Account=null;this.LastValue=null;this.SelectedAt=null;this.ResetInspection=null;
         get('overview-toggle').onclick=()=>this.Toggle(!this.Open);
         for(const b of document.querySelectorAll('#view-overview [data-range],#view-overview [data-chart]')){
             b.setAttribute('aria-pressed',String(b.classList.contains('active')));
             b.onclick=()=>{
+                this.ClearInspection();
                 if(b.dataset.range)this.Range=b.dataset.range;else this.Chart=b.dataset.chart;
                 for(const option of document.querySelectorAll('#view-overview [data-range],#view-overview [data-chart]')){
                     const active=option.dataset.range?option.dataset.range===this.Range:option.dataset.chart===this.Chart;
@@ -114,30 +122,53 @@ class PortfolioOverview{
                 this.Draw();
             };
         }
+        document.addEventListener('pointerdown',event=>{if(this.SelectedAt!==null&&!get('overview-chart').contains(event.target))this.ClearInspection();});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)this.ClearInspection();});
         if(typeof ResizeObserver!=='undefined')new ResizeObserver(()=>this.Draw()).observe(get('overview-chart'));
         else window.addEventListener('resize',()=>this.Draw());
     }
     Signed(value){return (value>0?'+':value<0?'−':'')+this.Api.money(Math.abs(value));}
-    Enter(){const view=get('view-overview');view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');this.Key='';this.Render();}
+    Enter(){const view=get('view-overview');view.classList.remove('enter');void view.offsetWidth;view.classList.add('enter');this.Key='';this.SelectedAt=null;this.Render();}
     Toggle(open){this.Open=open;get('overview-toggle').setAttribute('aria-expanded',String(open));const panel=get('overview-details');panel.classList.toggle('open',open);panel.inert=!open;}
     Render(){
         const api=this.Api,status=api.getStatus(),user=api.account(),key=user?String(user.id??user.username):null;
-        if(key!==this.Account){this.Account=key;this.Key='';this.LastValue=null;this.Toggle(false);}
+        if(key!==this.Account){this.Account=key;this.Key='';this.LastValue=null;this.SelectedAt=null;this.ResetInspection=null;this.Toggle(false);}
         const empty=get('overview-empty'),content=get('overview-content');
-        if(!user||!status.loaded){content.hidden=true;empty.hidden=false;empty.textContent=!user?'Sign in through Settings to view your stock portfolio.':status.error?'Could not connect to the Stock Market. Retrying…':'Loading your portfolio…';this.Data=null;return;}
+        if(!user||!status.loaded){content.hidden=true;empty.hidden=false;empty.textContent=!user?'Sign in through Settings to view your stock portfolio.':status.error?'Could not connect to the Stock Market. Retrying…':'Loading your portfolio…';this.Data=null;this.SelectedAt=null;this.ResetInspection=null;return;}
         empty.hidden=true;content.hidden=false;
         const live=get('overview-live');live.dataset.status=status.error?'error':status.last_sync?'live':'loading';
         live.textContent=status.error?'Connection lost · retrying':status.last_sync?'Live · '+new Date(status.last_sync).toLocaleTimeString():'Connecting…';
-        const d=this.Data=buildOverview(api,api.getState()),has_priced=d.holdings.length>d.unpriced;
-        const value=get('overview-value'),next=has_priced||!d.holdings.length?api.money(d.known_value):'—';
-        get('overview-label').textContent=d.unpriced?'Known portfolio value':'Total portfolio value';
-        if(this.LastValue!==next){value.textContent=next;value.classList.remove('flash');if(this.LastValue!==null){void value.offsetWidth;value.classList.add('flash');}this.LastValue=next;}
+        const d=this.Data=buildOverview(api,api.getState());
+        const selected=this.SelectedAt===null?null:d.points.find(p=>p.at===this.SelectedAt);
+        if(!selected)this.SelectedAt=null;
+        this.ShowSummary(selected?.snapshot||d,selected?selected.at:null);
+        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Pending shares × approved simulated prices. Settled (sold) and cancelled shares are removed from the current portfolio; past positions remain on the historical graph until their recorded closing time. History uses original report posting order (approved reports only), with equal spacing between observations and no empty time gaps, and current GLHM membership. Hover or select a chart observation to inspect its reconstructed historical portfolio summary. The holdings list below always shows current holdings. Purchases and sales change total value independently of investment gains.';
+        get('overview-holdings-label').textContent='Current holdings ('+d.holdings.length+')';this.Holdings(d.holdings);this.Draw();
+    }
+    ShowSummary(d,at=null){
+        if(!d)return;
+        const api=this.Api,historical=at!==null,count=d.count??d.holdings.length,has_priced=count>d.unpriced;
+        const value=get('overview-value'),next=has_priced||!count?api.money(d.known_value):'—';
+        get('overview-label').textContent=(historical?'Historical ':'')+(d.unpriced?'known portfolio value':'total portfolio value');
+        get('overview-history-date').hidden=!historical;
+        get('overview-history-date').textContent=historical?new Date(at).toLocaleString()+' · Historical snapshot':'';
+        if(this.LastValue!==next){
+            value.textContent=next;value.classList.remove('flash');
+            if(!historical&&this.LastValue!==null){void value.offsetWidth;value.classList.add('flash');}
+            this.LastValue=next;
+        }
         const difference=round(d.known_value-d.priced_invested),gain=get('overview-gain');
         gain.className='PortfolioGain '+trend(has_priced?difference:null);
-        gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):d.holdings.length?'Valuation unavailable':'No pending shares held';
-        get('overview-invested').textContent=api.money(d.invested);get('overview-count').textContent=d.holdings.length.toLocaleString();get('overview-shares').textContent=d.shares.toLocaleString();get('overview-pending').textContent=d.order_count.toLocaleString();
-        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Pending shares × approved simulated prices. Settled (sold) and cancelled shares are removed from the current portfolio; past positions remain on the historical graph until their recorded closing time. History uses original report posting order (approved reports only), with equal spacing between observations and no empty time gaps, and current GLHM membership. Purchases and sales change total value independently of investment gains.';
-        get('overview-holdings-label').textContent='Detailed holdings ('+d.holdings.length+')';this.Holdings(d.holdings);this.Draw();
+        gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):count?'Valuation unavailable':'No pending shares held';
+        get('overview-invested').textContent=api.money(d.invested);
+        get('overview-count').textContent=count.toLocaleString();
+        get('overview-shares').textContent=d.shares.toLocaleString();
+        get('overview-pending').textContent=d.order_count.toLocaleString();
+    }
+    ClearInspection(){
+        this.SelectedAt=null;
+        if(this.ResetInspection)this.ResetInspection();
+        else if(this.Data)this.ShowSummary(this.Data);
     }
     Holdings(holdings){
         const host=get('overview-holdings'),signature=JSON.stringify(holdings);
@@ -160,9 +191,9 @@ class PortfolioOverview{
     Draw(){
         const host=get('overview-chart');if(!this.Data||!this.Api.getStatus().visible||host.clientWidth<20)return;
         const width=host.clientWidth,height=host.clientHeight,{candles,interval,start,end}=candlesFor(this.Data.points,this.Data.now,this.Range);
-        const key=JSON.stringify([width,height,this.Range,this.Chart,candles]);if(key===this.Key)return;this.Key=key;host.replaceChildren();
+        const key=JSON.stringify([width,height,this.Range,this.Chart,candles]);if(key===this.Key)return;this.Key=key;this.ResetInspection=null;host.replaceChildren();
         const readout=get('overview-readout');
-        if(!candles.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No report or transaction activity in this period. Select a wider date range to view earlier observations.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
+        if(!candles.length){this.ClearInspection();const empty=document.createElement('div');empty.className='Empty';empty.textContent='No report or transaction activity in this period. Select a wider date range to view earlier observations.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
         get('overview-interval').textContent='· '+(this.Chart==='candles'?'Report / transaction candles':'Event history')+' · '+candles.length+' observations';
         const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Portfolio value history; use left and right arrow keys to inspect candles');svg.setAttribute('tabindex','0');
         const left=10,right=width-82,top=17,bottom=height-30,plot_width=right-left,plot_height=bottom-top;
@@ -192,9 +223,32 @@ class PortfolioOverview{
         el('rect',{x:right,y:yy-10,width:82,height:20,fill:'#008f7b'});el('text',{x:right+41,y:yy+4,fill:'#fff','text-anchor':'middle'},axis(latest.close));
         const cv=el('line',{x1:0,y1:top,x2:0,y2:bottom,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'}),ch=el('line',{x1:left,y1:0,x2:right,y2:0,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'});
         let selected=candles.length-1;const money=this.Api.money;
-        function inspect(index,show=true){selected=Math.max(0,Math.min(candles.length-1,index));const c=candles[selected],xx=x(selected),yy=y(c.close);cv.setAttribute('x1',xx);cv.setAttribute('x2',xx);ch.setAttribute('y1',yy);ch.setAttribute('y2',yy);cv.setAttribute('visibility',show?'visible':'hidden');ch.setAttribute('visibility',show?'visible':'hidden');readout.textContent=(c.carry?'Start of range · ':'')+new Date(c.at).toLocaleString()+' · O '+money(c.open)+'  H '+money(c.high)+'  L '+money(c.low)+'  C '+money(c.close);}
-        function pointer(e){const rect=svg.getBoundingClientRect(),xx=(e.clientX-rect.left)*width/rect.width;inspect(Math.round((xx-x(0))/step));}
-        svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);svg.addEventListener('pointerleave',()=>inspect(candles.length-1,false));svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(selected+(e.key==='ArrowLeft'?-1:1));}});svg.addEventListener('blur',()=>inspect(candles.length-1,false));host.append(svg);inspect(candles.length-1,false);
+        const inspect=(index,show=true)=>{
+            selected=Math.max(0,Math.min(candles.length-1,index));
+            const c=candles[selected],xx=x(selected),yy=y(c.close);
+            cv.setAttribute('x1',xx);cv.setAttribute('x2',xx);ch.setAttribute('y1',yy);ch.setAttribute('y2',yy);
+            cv.setAttribute('visibility',show?'visible':'hidden');ch.setAttribute('visibility',show?'visible':'hidden');
+            readout.textContent=new Date(c.at).toLocaleString()+' · O '+money(c.open)+'  H '+money(c.high)+'  L '+money(c.low)+'  C '+money(c.close);
+            this.SelectedAt=show?c.at:null;
+            this.ShowSummary(show&&c.snapshot?c.snapshot:this.Data,show&&c.snapshot?c.at:null);
+        };
+        const pointer=e=>{
+            const rect=svg.getBoundingClientRect(),xx=(e.clientX-rect.left)*width/rect.width;
+            if(xx<left||xx>Math.min(right,x(candles.length-1)+step/2)){inspect(candles.length-1,false);return;}
+            inspect(Math.round((xx-x(0))/step));
+        };
+        this.ResetInspection=()=>inspect(candles.length-1,false);
+        svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);
+        svg.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')this.ClearInspection();});
+        svg.addEventListener('pointercancel',()=>this.ClearInspection());
+        svg.addEventListener('keydown',e=>{
+            if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(selected+(e.key==='ArrowLeft'?-1:1));}
+            else if(e.key==='Escape'){e.preventDefault();this.ClearInspection();}
+        });
+        svg.addEventListener('blur',()=>this.ClearInspection());
+        host.append(svg);
+        const retained=this.SelectedAt===null?-1:candles.findIndex(c=>c.at===this.SelectedAt);
+        if(retained>=0)inspect(retained);else this.ClearInspection();
     }
 }
 window.PortfolioOverview=PortfolioOverview;
