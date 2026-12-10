@@ -761,30 +761,22 @@
         if (state()?.token !== current.token) throw new Error('Account changed');
         return result;
     }
-    async function businessDesignations(session_id=null,options={}){
+    async function stockMarketRequest(options={}){
         const current=state();
-        if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to view organization designations');
-        const action='business-designations'+(session_id===null?'':'?'+new URLSearchParams({session:session_id}));
-        const result=await request(action,options,current.token);
-        if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');
-        return result;
-    }
-    async function createBusinessProfile(data){
-        const current=state();
-        if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to create an owned shared profile');
-        const result=await request('business-profile',{method:'POST',body:JSON.stringify(data)},current.token);
+        if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to manage Stock Market businesses');
+        const result=await request('stockmarket',options,current.token);
         if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');
         return result;
     }
     async function adminRequest(action,options={},binary=false){
-        if(!/^(status|users|businesses|tables|rows|r2|r2-file|r2-folder|assets|asset-file)(\?|$)/.test(action))throw Error('Unsupported Admin action');
+        if(!/^(status|users|stock-businesses|tables|rows|r2|r2-file|r2-folder|assets|asset-file)(\?|$)/.test(action))throw Error('Unsupported Admin action');
         const current=state();if(!current?.token||!pageIsCurrent()||switching)throw Error('Sign in to use Admin');
         if(!binary)return request('admin/'+action,{...options,signal:AbortSignal.timeout(60000)},current.token).then(result=>{if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return result;});
         const response=await fetch(API+'admin/'+action,{...options,headers:{Authorization:'Bearer '+current.token,...options.headers},signal:AbortSignal.timeout(60000)});
         if(!response.ok)throw Error((await response.json().catch(()=>({}))).error||'Download failed');
         const blob=await response.blob();if(!pageIsCurrent()||state()?.token!==current.token)throw Error('Account changed');return blob;
     }
-    window.TechtobyAccount = { switchAccount,accountChoices,removeSavedAccount,adminRequest,businessDesignations,createBusinessProfile,sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
+    window.TechtobyAccount = { switchAccount,accountChoices,removeSavedAccount,adminRequest,stockMarketRequest,sync, refresh, snapshot, authenticate, logout, uploadPicture, searchRobloxUsers, lookupRobloxUser, bindRobloxAutocomplete, migrateLegacyProfiles, mailRequest, current: () => state()?.account || null };
     if (document.currentScript?.src) {
         const base=new URL('.',document.currentScript.src);
         if(window.parent!==window && window.frameElement?.classList.contains('WinFrame'))document.documentElement.classList.add('ttc-embedded');

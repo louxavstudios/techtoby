@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <script src="../data/dialogs.js?v=2.3"></script>
-    <script src="../account.js?v=2.3"></script>
+    <script src="../account.js?v=2.6"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <meta name="theme-color" content="#d9d9d9">
@@ -191,7 +191,8 @@
     const MAX_EVIDENCE_BYTES = 8 * 1024 * 1024;
 
     // Exact Roblox usernames, case-insensitive.
-    const STOCK_ADMIN_USERNAMES = ['dummtoby'];
+    let market_role={admin:false,used:0,limit:3,ready:false};
+    let nonprofit_ids=new Set(),nonprofit_busy=false;
 
     const GI_TICKER = 'GLHM';
     const GI_LISTING_ID = 'glhm-nonprofit';
@@ -228,8 +229,7 @@
     }
 
     function isAdmin(){
-        const username=currentUsername().toLowerCase();
-        return !!username && STOCK_ADMIN_USERNAMES.some(function(name){return String(name).toLowerCase()===username;});
+        return market_role.ready && market_role.admin;
     }
 
     function escapeHtml(value){
@@ -278,67 +278,61 @@
         return body;
     }
 
+    function applyMarketRole(result){
+        market_role={admin:result.admin===true,used:result.used??0,limit:result.limit??3,ready:true};
+    }
+
+    function acceptMarket(result){
+        nonprofit_ids=new Set((result.nonprofitIds||[]).map(String));
+        const state=result.state;
+        Object.defineProperty(state,'_revision',{value:result.revision,enumerable:false,configurable:true});
+        return state;
+    }
+
     async function fetchRemoteState(){
-        try{
-            const record=await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID));
-            return decodeState(record && record.data);
-        }catch(error){
-            if(error.status===404) return emptyState();
-            throw error;
-        }
+        const result=await fetchJson(API_BASE+'/stockmarket');
+        if(account()){
+            try{applyMarketRole(await window.TechtobyAccount.stockMarketRequest());}
+            catch(error){market_role={admin:false,used:0,limit:3,ready:false};}
+        }else market_role={admin:false,used:0,limit:3,ready:false};
+        return acceptMarket(result);
     }
 
     async function saveRemoteState(next){
-        next.updatedAt=Date.now();
-        const payload={data:encodeState(next)};
-        let existing=null;
-        try{
-            existing=await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID));
-        }catch(error){
-            if(error.status!==404) throw error;
-        }
+        const result=await window.TechtobyAccount.stockMarketRequest({method:'PUT',body:JSON.stringify({state:next,revision:next._revision})});
+        applyMarketRole(result);
+        return acceptMarket(result);
+    }
 
-        if(existing && existing.id){
-            await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID),{
-                method:'PUT',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify(payload)
-            });
-            return;
-        }
+    function isNonprofit(business){
+        return business.id===GI_LISTING_ID||nonprofit_ids.has(String(business.id));
+    }
 
+    function nonprofitBadge(){
+        return '<span class="GiBadge">Non-profit organization</span>';
+    }
+
+    async function changeNonprofit(id){
+        const business=businessById(id);
+        if(!business||business.id===GI_LISTING_ID||!market_role.ready||nonprofit_busy||(!isAdmin()&&!isBusinessOwner(business)))return;
+        const nonprofit=!isNonprofit(business);
+        if(nonprofit&&!isAdmin()&&market_role.used>=market_role.limit)return;
+        nonprofit_busy=true;
         try{
-            await fetchJson(API_BASE+'/db?'+DB_PARAMS,{
-                method:'POST',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify({
-                    id:STOCK_RECORD_ID,
-                    data:payload.data,
-                    owner:'',
-                    max:1,
-                    collaborators:'',
-                    business:'Stock Market',
-                    memory:''
-                })
-            });
-        }catch(error){
-            // Another client may have created the global record between the existence
-            // check and this POST. In that case, update the record that now exists.
-            if(error.status!==409) throw error;
-            await fetchJson(API_BASE+'/db?'+DB_PARAMS+'&key='+encodeURIComponent(STOCK_RECORD_ID),{
-                method:'PUT',
-                headers:{'Content-Type':'application/json'},
-                body:JSON.stringify(payload)
-            });
-        }
+            if(!await confirm((nonprofit?'Register ':'Remove non-profit status from ')+business.name+'?'))return;
+            const result=await window.TechtobyAccount.stockMarketRequest({method:'PATCH',body:JSON.stringify({id:String(id),nonprofit})});
+            nonprofit_ids=new Set(result.nonprofitIds.map(String));
+            applyMarketRole(result);
+            renderAll();
+        }catch(error){showMessage(error.message);}
+        finally{nonprofit_busy=false;renderAll();}
     }
 
     async function mutateState(mutator){
         mutationQueue=mutationQueue.catch(function(){}).then(async function(){
             const fresh=await fetchRemoteState();
             await mutator(fresh);
-            await saveRemoteState(fresh);
-            marketState=fresh;
+            marketState=await saveRemoteState(fresh);
             renderAll();
         });
         return mutationQueue;
@@ -507,7 +501,7 @@
         const status=latest?'<span class="Status approved"><span class="material-symbols-outlined" style="font-size:12px">verified</span> Approved report</span>':((business.reports||[]).some(function(r){return r.status==='pending';})?'<span class="Status pending">Pending reports</span>':'<span class="Status pending">No reports</span>');
         return '<article class="BusinessCard" onclick="openBusinessDetail(\''+escapeHtml(business.id)+'\')">'+
             '<div class="BusinessHead">'+logo+'<div style="min-width:0;flex:1"><div class="BusinessName">'+escapeHtml(business.name)+'</div><div class="Ticker">'+escapeHtml(business.ticker||'')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
-            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(business.giFranchise===true?'<div style="margin-top:8px">'+giBadge()+'</div>':'')+'</div>'+
+            '<div class="BusinessDesc">'+escapeHtml(business.description||'No description provided.')+(business.giFranchise===true?'<div style="margin-top:8px">'+giBadge()+'</div>':'')+(isNonprofit(business)?'<div style="margin-top:6px">'+nonprofitBadge()+'</div>':'')+'</div>'+
             '<div class="MiniStats MarketMetrics"><div class="MiniStat"><small>Share price</small><strong>'+priceLabel(currentPrice(business))+'</strong></div><div class="MiniStat"><small>Last income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Last profit</small><strong>'+(latest?money(Number(latest.revenue||0)-Number(latest.expenses||0)):'—')+'</strong></div></div>'+
             '<div style="display:flex;align-items:center;margin-top:11px">'+status+'<span class="Trust">'+escapeHtml(getTrustLabel(business))+'</span></div>'+
             '</article>';
@@ -528,7 +522,7 @@
         const grid=document.getElementById('market-grid');
         const search=String(document.getElementById('market-search').value||'').trim().toLowerCase();
         const list=[businessById(GI_LISTING_ID),...marketState.businesses].filter(function(b){
-            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description,b.giFranchise===true?'GI franchise GLHM Golhem Industry':''].join(' ').toLowerCase();
+            const hay=[b.name,b.ticker,b.industry,b.ownerUsername,b.description,isNonprofit(b)?'Non-profit organization':'',b.giFranchise===true?'GI franchise GLHM Golhem Industry':''].join(' ').toLowerCase();
             return !search||hay.includes(search);
         }).sort(function(a,b){return (a.id===GI_LISTING_ID?-1:b.id===GI_LISTING_ID?1:String(a.name).localeCompare(String(b.name)));});
         grid.innerHTML=list.length?list.map(businessCardHtml).join(''):'<div class="Empty"><span class="material-symbols-outlined">query_stats</span>No registered businesses found.</div>';
@@ -1064,15 +1058,21 @@
         const approved=approvedReports(business);
         const latest=latestReport(business,true);
         const ownerActions=isBusinessOwner(business)?'<button class="Btn primary" onclick="openReportModal(\''+escapeHtml(business.id)+'\')"><span class="material-symbols-outlined">upload_file</span> Submit Report</button>':'';
+        const registered=isNonprofit(business),can_designate=market_role.ready&&(isAdmin()||isBusinessOwner(business));
+        const quota_reached=!isAdmin()&&market_role.used>=market_role.limit&&!registered;
+        const designation='<div class="Notice info"><div class="SectionTitle">Organization designation</div>'+(registered?nonprofitBadge():'Standard business')+
+            (can_designate?'<div style="margin:7px 0"><button class="Btn" type="button" id="nonprofit-toggle"'+(quota_reached||nonprofit_busy?' disabled':'')+'>'+(registered?'Remove non-profit status':'Set as non-profit')+'</button></div><div class="Hint">'+(isAdmin()?'Administrator · Unlimited registrations':market_role.used+' / '+market_role.limit+' non-profits registered'+(quota_reached?' · Limit reached':''))+'</div>':'')+'</div>';
         document.getElementById('business-detail').innerHTML=
             '<div class="DetailHero">'+logo+'<div><h2>'+escapeHtml(business.name)+' <span class="Ticker">'+escapeHtml(business.ticker||'')+'</span></h2><div class="DetailOwner">@'+escapeHtml(business.ownerUsername||'Unknown')+' · '+escapeHtml(business.industry||'Other')+'</div></div></div>'+
             '<div class="DetailActions">'+ownerActions+(isBusinessOwner(business)?'<button class="Btn danger" id="delete-business-button" type="button"><span class="material-symbols-outlined">delete</span> Delete Business</button>':'')+'</div>'+
             (business.giFranchise===true?'<div style="margin-bottom:10px">'+giBadge()+' <button class="Btn" id="gi-parent-button" type="button">View GLHM</button></div>':'')+
             (isAdmin()?'<div style="margin-bottom:10px"><button class="Btn" id="gi-link-button" type="button">'+(business.giFranchise===true?'Unlink from GLHM':'Link to GLHM')+'</button></div>':'')+
-            '<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
+            designation+'<div class="BusinessDesc" style="min-height:0">'+escapeHtml(business.description||'No description provided.')+'</div>'+
             '<div class="MiniStats" style="grid-template-columns:repeat(3,1fr);margin-top:12px"><div class="MiniStat"><small>Approved reports</small><strong>'+approved.length+'</strong></div><div class="MiniStat"><small>Latest approved income</small><strong>'+(latest?money(latest.revenue):'—')+'</strong></div><div class="MiniStat"><small>Trust</small><strong>'+escapeHtml(getTrustLabel(business))+'</strong></div></div>'+
             '<div class="ProfileTabs" role="tablist" aria-label="Business details"><button type="button" class="Btn" id="profile-reports-tab" role="tab" aria-controls="profile-report-panel">Reports ('+reports.length+')</button><button type="button" class="Btn" id="profile-shares-tab" role="tab" aria-controls="profile-share-panel">Shares</button></div>'+
             '<section id="profile-report-panel" role="tabpanel">'+(reports.length?'<div class="ReportList">'+reports.map(reportRowHtml).join('')+'</div>':'<div class="Empty"><span class="material-symbols-outlined">receipt_long</span>No reports submitted yet.</div>')+'</section><section id="profile-share-panel" role="tabpanel" hidden></section>';
+        const designation_button=document.getElementById('nonprofit-toggle');
+        if(designation_button)designation_button.onclick=()=>changeNonprofit(business.id);
         const parent_button=document.getElementById('gi-parent-button');
         if(parent_button) parent_button.onclick=function(){openBusinessDetail(GI_LISTING_ID);};
         const link_button=document.getElementById('gi-link-button');
