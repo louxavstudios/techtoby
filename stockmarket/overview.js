@@ -8,8 +8,9 @@ function priceEvents(api,business,state){
     const events=[];
     for(const source of business.id===api.gi_id?api.giFranchises(state):[business]){
         for(const report of api.eligibleReports(source,true)){
-            const at=Math.max(Number(report.submittedAt)||0,Number(report.moderatedAt)||0);
-            if(at>0)events.push({at,id:String(source.id),profit:Number(report.revenue)-Number(report.expenses)});
+            const at=Number(report.submittedAt);
+            // Plot the original posting time, never the moderation time.
+            if(Number.isFinite(at)&&at>0)events.push({at,id:String(source.id),profit:Number(report.revenue)-Number(report.expenses)});
         }
     }
     events.sort((a,b)=>a.at-b.at);
@@ -68,7 +69,7 @@ function buildOverview(api,state,now=Date.now()){
             else if(e.kind===1){const quote=old_price??(Number.isFinite(e.quote)?e.quote:0);prices.set(e.id,quote);quantities.set(e.id,quantity+e.quantity);total+=e.quantity*quote;observed_position=true;}
             else{const removed=Math.min(quantity,e.quantity);quantities.set(e.id,quantity-removed);total-=removed*(old_price??0);}
         }
-        if(observed_position){const value=round(Math.max(0,total));if(!points.length||points[points.length-1].value!==value)points.push({at,value});}
+        if(observed_position){const value=round(Math.max(0,total));if(!points.length||points[points.length-1].value!==value||[...quantities.values()].some(q=>q>0))points.push({at,value});}
     }
     const current=round(known_value);
     if((points.length||holdings.length>unpriced)&&(!points.length||points[points.length-1].value!==current))points.push({at:now,value:current});
@@ -76,24 +77,22 @@ function buildOverview(api,state,now=Date.now()){
 }
 function candlesFor(points,now,range){
     if(!points.length)return {candles:[],interval:0};
-    const span=ranges[range]||Math.max(3600000,now-points[0].at);
-    const intervals=[60000,300000,900000,3600000,14400000,86400000,604800000,2592000000];
-    const interval=intervals.find(v=>span/v<=80)||Math.ceil(span/80/86400000)*86400000;
-    const start=ranges[range]?now-ranges[range]:points[0].at;
+    const start=ranges[range]?now-ranges[range]:Math.min(points[0].at,now-60000);
     let prior=null;const selected=[];
     for(const p of points){if(p.at<start)prior=p;else if(p.at<=now)selected.push(p);}
-    if(prior)selected.unshift({at:start,value:prior.value});
-    if(!selected.length)return {candles:[],interval};
-    const buckets=new Map();let last=selected[0].value;
+    if(prior)selected.unshift({at:start,value:prior.value,carry:true});
+    if(!selected.length)return {candles:[],interval:0};
+    const candles=[];let last=selected[0].value;
     for(const p of selected){
-        const at=Math.floor(p.at/interval)*interval;let c=buckets.get(at);
-        if(!c){c={at,open:last,high:Math.max(last,p.value),low:Math.min(last,p.value),close:p.value};buckets.set(at,c);}
-        else{c.high=Math.max(c.high,p.value);c.low=Math.min(c.low,p.value);c.close=p.value;}last=p.value;
+        const previous=candles.at(-1);
+        if(previous&&previous.at===p.at){
+            previous.high=Math.max(previous.high,p.value);previous.low=Math.min(previous.low,p.value);previous.close=p.value;
+        }else candles.push({at:p.at,open:last,high:Math.max(last,p.value),low:Math.min(last,p.value),close:p.value,carry:!!p.carry});
+        last=p.value;
     }
-    // Carry the last observed value forward, without generating fake price fluctuations.
-    const end=Math.floor(now/interval)*interval;
-    if(!buckets.has(end))buckets.set(end,{at:end,open:last,high:last,low:last,close:last});
-    return {candles:[...buckets.values()],interval,start:Math.floor(start/interval)*interval,end};
+    // Extend the latest observation to now without creating an artificial report candle.
+    // Candle positions use exact posting/transaction times rather than time buckets.
+    return {candles,interval:0,start,end:now};
 }
 class PortfolioOverview{
     constructor(api){
@@ -132,7 +131,7 @@ class PortfolioOverview{
         gain.className='PortfolioGain '+trend(has_priced?difference:null);
         gain.textContent=has_priced?this.Signed(difference)+(d.priced_invested>0?' ('+(difference>0?'+':'')+(difference/d.priced_invested*100).toFixed(2)+'%)':'')+' unrealized '+(difference<0?'loss':'gain'):d.holdings.length?'Valuation unavailable':'No pending shares held';
         get('overview-invested').textContent=api.money(d.invested);get('overview-count').textContent=d.holdings.length.toLocaleString();get('overview-shares').textContent=d.shares.toLocaleString();get('overview-pending').textContent=d.order_count.toLocaleString();
-        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Pending shares × approved simulated prices. Settled (sold) and cancelled shares are removed from the current portfolio; past positions remain on the historical graph until their recorded closing time. History uses available reports and current GLHM membership. Purchases and sales change total value independently of investment gains.';
+        get('overview-note').textContent=(d.unpriced?d.unpriced+' holding(s) have no current price and are excluded from the graph and known value. ':'')+'Pending shares × approved simulated prices. Settled (sold) and cancelled shares are removed from the current portfolio; past positions remain on the historical graph until their recorded closing time. History uses original report posting times (approved reports only) and current GLHM membership. Purchases and sales change total value independently of investment gains.';
         get('overview-holdings-label').textContent='Detailed holdings ('+d.holdings.length+')';this.Holdings(d.holdings);this.Draw();
     }
     Holdings(holdings){
@@ -156,32 +155,32 @@ class PortfolioOverview{
     Draw(){
         const host=get('overview-chart');if(!this.Data||!this.Api.getStatus().visible||host.clientWidth<20)return;
         const width=host.clientWidth,height=host.clientHeight,{candles,interval,start,end}=candlesFor(this.Data.points,this.Data.now,this.Range);
-        const key=JSON.stringify([width,height,this.Range,this.Chart,candles,interval,start,end]);if(key===this.Key)return;this.Key=key;host.replaceChildren();
+        const key=JSON.stringify([width,height,this.Range,this.Chart,candles,interval,start,Math.floor(end/60000)]);if(key===this.Key)return;this.Key=key;host.replaceChildren();
         const readout=get('overview-readout');
         if(!candles.length){const empty=document.createElement('div');empty.className='Empty';empty.textContent='No priced holdings in this period. Pending shares with approved prices will appear here.';host.append(empty);get('overview-interval').textContent='';readout.textContent='No price history available.';return;}
-        const interval_label=interval<3600000?interval/60000+'m':interval<86400000?interval/3600000+'h':Math.round(interval/86400000)+'D';
-        get('overview-interval').textContent='· '+interval_label+' '+(this.Chart==='candles'?'candles':'close');
+        get('overview-interval').textContent='· '+(this.Chart==='candles'?'Report / transaction candles':'Event history');
         const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 '+width+' '+height);svg.setAttribute('role','img');svg.setAttribute('aria-label','Portfolio value history; use left and right arrow keys to inspect candles');svg.setAttribute('tabindex','0');
         const left=10,right=width-82,top=17,bottom=height-30,plot_width=right-left,plot_height=bottom-top;
         let low=Math.min(...candles.map(c=>c.low)),high=Math.max(...candles.map(c=>c.high));
         const padding=Math.max((high-low)*.12,Math.abs(high)*.008,.01);low=Math.max(0,low-padding);high+=padding;
-        const span=Math.max(interval,end-start+interval),x=at=>left+(at-start+interval/2)/span*plot_width,y=v=>bottom-(v-low)/(high-low)*plot_height;
+        const span=Math.max(1,end-start),inset=7,x=at=>left+inset+(at-start)/span*(plot_width-2*inset),y=v=>bottom-(v-low)/(high-low)*plot_height;
         const el=(tag,attrs,text)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(text!==undefined)node.textContent=text;svg.append(node);return node;};
         const axis=v=>'$'+Number(v).toLocaleString(undefined,{notation:Math.abs(v)>=100000?'compact':'standard',maximumFractionDigits:Math.abs(v)<1?3:2});
         for(let i=0;i<=5;i++){const v=high-(high-low)*i/5,yy=y(v);el('line',{x1:left,y1:yy,x2:right,y2:yy,stroke:'#e6e9ed'});el('text',{x:right+7,y:yy+4,fill:'#596373'},axis(v));}
         const ticks=width<450?3:5;
         for(let i=0;i<=ticks;i++){const at=start+span*i/ticks,xx=left+plot_width*i/ticks;el('line',{x1:xx,y1:top,x2:xx,y2:bottom,stroke:'#edf0f3'});el('text',{x:xx,y:bottom+17,fill:'#657080','text-anchor':i===0?'start':i===ticks?'end':'middle','font-size':10},new Date(at).toLocaleString(undefined,span<=90000000?{hour:'2-digit',minute:'2-digit'}:{month:'short',day:'numeric'}));}
         el('line',{x1:right,y1:top,x2:right,y2:bottom,stroke:'#cdd1d9'});
-        const body_width=Math.max(2,Math.min(13,plot_width*interval/span*.7));
+        const spacing=candles.slice(1).map((c,j)=>x(c.at)-x(candles[j].at));
+        const body_width=Math.max(1.5,Math.min(13,(spacing.length?Math.min(...spacing):14)*.7));
         if(this.Chart==='candles'){
             for(const c of candles){const xx=x(c.at),color=c.close>c.open?'#008f7b':c.close<c.open?'#d54750':'#85919b';el('line',{x1:xx,y1:y(c.high),x2:xx,y2:y(c.low),stroke:color});el('rect',{x:xx-body_width/2,y:Math.min(y(c.open),y(c.close))-.5,width:body_width,height:Math.max(1.5,Math.abs(y(c.close)-y(c.open))),fill:color});}
-        }else{let d='M '+x(candles[0].at)+' '+y(candles[0].close);for(const c of candles.slice(1))d+=' H '+x(c.at)+' V '+y(c.close);el('path',{d,fill:'none',stroke:'#008f7b','stroke-width':1.8});}
+        }else{let d='M '+x(candles[0].at)+' '+y(candles[0].close);for(const c of candles.slice(1))d+=' H '+x(c.at)+' V '+y(c.close);d+=' H '+x(end);el('path',{d,fill:'none',stroke:'#008f7b','stroke-width':1.8});}
         const latest=candles.at(-1),yy=y(latest.close);
         el('line',{x1:left,y1:yy,x2:right,y2:yy,stroke:'#008f7b','stroke-dasharray':'3 4'});
         el('rect',{x:right,y:yy-10,width:82,height:20,fill:'#008f7b'});el('text',{x:right+41,y:yy+4,fill:'#fff','text-anchor':'middle'},axis(latest.close));
         const cv=el('line',{x1:0,y1:top,x2:0,y2:bottom,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'}),ch=el('line',{x1:left,y1:0,x2:right,y2:0,stroke:'#7c8796','stroke-dasharray':'4 3',visibility:'hidden','pointer-events':'none'});
         let selected=candles.length-1;const money=this.Api.money;
-        function inspect(index,show=true){selected=Math.max(0,Math.min(candles.length-1,index));const c=candles[selected],xx=x(c.at),yy=y(c.close);cv.setAttribute('x1',xx);cv.setAttribute('x2',xx);ch.setAttribute('y1',yy);ch.setAttribute('y2',yy);cv.setAttribute('visibility',show?'visible':'hidden');ch.setAttribute('visibility',show?'visible':'hidden');readout.textContent=new Date(c.at).toLocaleString()+' · O '+money(c.open)+'  H '+money(c.high)+'  L '+money(c.low)+'  C '+money(c.close);}
+        function inspect(index,show=true){selected=Math.max(0,Math.min(candles.length-1,index));const c=candles[selected],xx=x(c.at),yy=y(c.close);cv.setAttribute('x1',xx);cv.setAttribute('x2',xx);ch.setAttribute('y1',yy);ch.setAttribute('y2',yy);cv.setAttribute('visibility',show?'visible':'hidden');ch.setAttribute('visibility',show?'visible':'hidden');readout.textContent=(c.carry?'Start of range · ':'')+new Date(c.at).toLocaleString()+' · O '+money(c.open)+'  H '+money(c.high)+'  L '+money(c.low)+'  C '+money(c.close);}
         function pointer(e){const rect=svg.getBoundingClientRect(),xx=(e.clientX-rect.left)*width/rect.width;let nearest=0;for(let i=1;i<candles.length;i++)if(Math.abs(x(candles[i].at)-xx)<Math.abs(x(candles[nearest].at)-xx))nearest=i;inspect(nearest);}
         svg.addEventListener('pointermove',pointer);svg.addEventListener('pointerdown',pointer);svg.addEventListener('pointerleave',()=>inspect(candles.length-1,false));svg.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();inspect(selected+(e.key==='ArrowLeft'?-1:1));}});svg.addEventListener('blur',()=>inspect(candles.length-1,false));host.append(svg);inspect(candles.length-1,false);
     }
