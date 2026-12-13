@@ -1,0 +1,4 @@
+/* Suppress scroll chaining and edge bounce, without disabling ordinary scrolling. */
+html,body{overscroll-behavior:none!important;overscroll-behavior-x:none!important;overscroll-behavior-y:none!important}
+*{overscroll-behavior:none!important}
+html{touch-action:pan-x pan-y}
