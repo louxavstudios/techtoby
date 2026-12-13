@@ -18,3 +18,5 @@ html.ttc-custom-wallpaper.desktop-home body::before,html.ttc-custom-wallpaper.mo
 :is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-track,:is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-corner{background:transparent;}
 :is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb{background:#ffffff45;border-radius:8px;}
 :is(.WinTaskbar,.WinTaskbar .WinPinned,.WinStartMenu .WinAppList,.MobileSystemNav,.MobileNav,.TtcSystemTaskbar)::-webkit-scrollbar-thumb:hover{background:#ffffff70;}
+
+@media(max-width:768px){html :is(.MobileSystemNav,.MobileNav,.MailSystemNav) :is(button,a){touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:44px}html :is(.MobileSystemNav,.MobileNav,.MailSystemNav) .material-symbols-outlined{font-size:25px;pointer-events:none}}

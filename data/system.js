@@ -31,8 +31,17 @@
                 if(url.pathname===root.pathname||url.pathname===root.pathname+'index.html'){
                     event.preventDefault();window.parent.TechtobyWindows?.minimizeFrame(window.frameElement);
                     if(url.hash==='#getting-started')window.parent.openGettingStarted?.();
+                    else if(url.hash==='#opened-apps')window.parent.TechtobyMobileApps?.recent();
                 }else if(url.pathname!==location.pathname&&window.parent.TechtobyOpenAppPath?.(url.href))event.preventDefault();
             }catch{}
+        },true);
+    }
+    if(window.top===window&&!document.documentElement.classList.contains('mobile-home')&&!document.documentElement.classList.contains('desktop-home')){
+        document.addEventListener('click',event=>{
+            const target=event.target.closest('.MobileSystemNav [data-mobile-nav=apps],.MobileSystemNav a[href*="#opened-apps"],.MobileNav [aria-label="Opened apps"],.MailSystemNav a[href*="#opened-apps"]');
+            if(!target||!matchMedia('(max-width:768px)').matches)return;
+            const id=location.pathname.split('/').filter(Boolean)[0];if(!id)return;
+            event.preventDefault();event.stopImmediatePropagation();location.assign('/?open='+encodeURIComponent(id)+'#opened-apps');
         },true);
     }
     applyWallpaper();

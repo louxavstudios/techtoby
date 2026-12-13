@@ -6,6 +6,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mail · Techtoby</title>
 <link rel="icon" href="https://cdn.dummtoby.network/dump/mail.webp">
+<meta name="theme-color" content="#e7e8eb">
+<link rel="manifest" href="/mail/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/pwa/mail-512.webp">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Techtoby Mail">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/pwa/install.css?v=1">
+<script src="/pwa/install.js?v=1" data-worker="/mail/sw.js" data-app-name="Techtoby Mail" defer></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700&family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap">
 <script src="../account.js?v=2.3"></script>
 <style>
@@ -63,7 +71,7 @@ html.ttc-embedded .MailSystemNav{display:none!important}
 </style>
 </head>
 <body>
-<header class="Topbar"><img class="BrandIcon" src="https://cdn.dummtoby.network/dump/mail.webp" alt=""><div><div class="Brand">Mail</div><div class="Identity" id="identity">Guest</div></div><div class="Spacer"></div><button class="Btn" id="alerts" title="Enable mail alerts"><span class="material-symbols-outlined">notifications</span><span class="Label">Alerts</span></button><a class="Btn" href="../" title="Home" aria-label="Home"><span class="material-symbols-outlined">home</span></a></header>
+<header class="Topbar"><img class="BrandIcon" src="https://cdn.dummtoby.network/dump/mail.webp" alt=""><div><div class="Brand">Mail</div><div class="Identity" id="identity">Guest</div></div><div class="Spacer"></div><button class="Btn PwaInstall" data-pwa-install type="button" title="Install Techtoby Mail" aria-label="Install Techtoby Mail"><span class="material-symbols-outlined" aria-hidden="true">install_mobile</span><span class="Label">Install</span></button><button class="Btn" id="alerts" title="Enable mail alerts"><span class="material-symbols-outlined">notifications</span><span class="Label">Alerts</span></button><a class="Btn" href="../" title="Home" aria-label="Home"><span class="material-symbols-outlined">home</span></a></header>
 <section class="Guest" id="guest" hidden><h2>Sign in to Mail</h2><p>Use your Techtoby account to send and receive internal emails.</p><p style="margin-top:16px"><a class="Btn primary" href="../settings/">Open Settings</a></p></section>
 <div class="Layout" id="layout" hidden>
 <nav class="Folders" aria-label="Mail folders">

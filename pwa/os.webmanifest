@@ -1,0 +1,25 @@
+{
+  "id": "/techtoby-os",
+  "name": "Techtoby OS",
+  "short_name": "Techtoby OS",
+  "description": "The Techtoby app desktop.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#d9d9d9",
+  "theme_color": "#d9d9d9",
+  "icons": [
+    {
+      "src": "/pwa/os-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/os-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "id": "/techtoby-mail",
+  "name": "Techtoby Mail",
+  "short_name": "Techtoby Mail",
+  "description": "Private internal mail for Techtoby accounts.",
+  "start_url": "/mail/",
+  "scope": "/mail/",
+  "display": "standalone",
+  "background_color": "#e7e8eb",
+  "theme_color": "#e7e8eb",
+  "icons": [
+    {
+      "src": "/pwa/mail-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/mail-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

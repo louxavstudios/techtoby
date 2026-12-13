@@ -1,0 +1,35 @@
+
+.MobileRecentHeader,.MobileRecentEmpty,.MobileAppCardHeader,.MobileAppResume,.MobileRecentBadge{display:none}
+.mobile-home{--mobile-nav-height:calc(56px + env(safe-area-inset-bottom));--mobile-app-top:env(safe-area-inset-top)}
+.mobile-home .MobileSystemNav{height:var(--mobile-nav-height);padding:0 10px env(safe-area-inset-bottom);grid-template-columns:repeat(3,minmax(0,1fr));z-index:999998;touch-action:manipulation}
+.mobile-home .MobileSystemNav.has-settings{grid-template-columns:repeat(4,minmax(0,1fr))}
+.mobile-home .MobileSystemNav button{position:relative;width:min(68px,100%);height:46px;border-radius:24px;margin:auto;transition:background .15s,transform .15s}
+.mobile-home .MobileSystemNav button[aria-pressed=true]{background:var(--ttc-taskbar-hover,#ffffff24)!important}
+.mobile-home .MobileSystemNav button:active{transform:scale(.92);opacity:1}
+.mobile-home .MobileSystemNav .material-symbols-outlined{font-size:25px}
+.mobile-home .MobileSystemNav [hidden]{display:none!important}
+.mobile-home .MobileRecentBadge:not([hidden]){display:grid;place-items:center;position:absolute;top:3px;right:10px;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:#f4f5f7;color:#22252b;font-size:10px;font-weight:700}
+.mobile-home #winWindows{display:none;position:fixed;inset:var(--mobile-app-top) 0 var(--mobile-nav-height);z-index:55;overflow:hidden;pointer-events:auto}
+.mobile-home[data-mobile-view=app] #winWindows{display:block;background:#e7e8eb}
+.mobile-home[data-mobile-view=app] #desktop,.mobile-home[data-mobile-view=recents] #desktop,.mobile-home[data-mobile-view=app] .MobileHomeHeader,.mobile-home[data-mobile-view=recents] .MobileHomeHeader{visibility:hidden;pointer-events:none}
+.mobile-home .MobileAppCard{position:absolute;inset:0;min-width:0;min-height:0;overflow:hidden;background:#e7e8eb}
+.mobile-home .MobileAppCard[hidden]{display:none!important}
+.mobile-home .MobileAppViewport{position:absolute;inset:0;overflow:hidden}
+.mobile-home .MobileAppViewport .WinFrame{display:block;position:absolute;top:0;left:0;width:100%;height:100%;border:0;border-radius:0;background:#e7e8eb}
+.mobile-home[data-mobile-view=app] .MobileAppCard:not([hidden]){animation:mobileAppIn .19s ease both}
+@keyframes mobileAppIn{from{opacity:.8;transform:translateY(5px)}to{opacity:1;transform:none}}
+.mobile-home[data-mobile-view=recents] .MobileRecentHeader{display:flex;position:fixed;z-index:56;top:var(--mobile-app-top);left:0;right:0;height:65px;align-items:center;justify-content:space-between;padding:8px 18px;gap:12px;background:#22252be8;color:white}
+.MobileRecentHeader>div{display:grid;gap:2px}.MobileRecentHeader strong{font-size:19px}.MobileRecentHeader span:not(.material-symbols-outlined){font-size:12px;color:#d8dce4}
+.MobileRecentHeader button,.MobileRecentEmpty button{border:1px solid #ffffff33;background:#ffffff1e;color:white;min-height:42px;border-radius:9px;padding:8px 12px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-size:12px}
+.mobile-home[data-mobile-view=recents] #winWindows{display:flex;top:calc(var(--mobile-app-top) + 65px);align-items:center;gap:14px;padding:12px max(15px,calc((100vw - var(--preview-width,250px))/2));overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;background:#22252bd9;overscroll-behavior:none;touch-action:pan-x;scrollbar-width:none}
+.mobile-home[data-mobile-view=recents] #winWindows::-webkit-scrollbar{display:none}
+.mobile-home[data-mobile-view=recents] .MobileAppCard{position:relative;inset:auto;flex:0 0 var(--preview-width);width:var(--preview-width);height:calc(var(--preview-height) + 48px);border-radius:14px;background:#f5f6f8;box-shadow:0 6px 22px #0005;scroll-snap-align:center;overflow:hidden}
+.mobile-home[data-mobile-view=recents] .MobileAppCardHeader{display:flex;height:48px;align-items:center;padding:6px 7px 6px 10px;gap:7px;color:#20242c}
+.MobileAppCardHeader img{width:25px;height:25px;object-fit:contain;flex:none}.MobileAppCardHeader strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.MobileAppCardHeader button{display:grid;place-items:center;width:36px;height:36px;flex:none;border:0;border-radius:50%;background:#e2e5eb;color:#293343;cursor:pointer}
+.mobile-home[data-mobile-view=recents] .MobileAppViewport{top:48px;width:var(--preview-width);height:var(--preview-height);pointer-events:none}
+.mobile-home[data-mobile-view=recents] .MobileAppViewport .WinFrame{width:var(--app-width);height:var(--app-height);transform:scale(var(--preview-scale));transform-origin:top left;pointer-events:none}
+.mobile-home[data-mobile-view=recents] .MobileAppResume{display:block;position:absolute;inset:48px 0 0;border:0;background:transparent;cursor:pointer;touch-action:pan-x}
+.mobile-home[data-mobile-view=recents] .MobileRecentEmpty:not([hidden]){display:flex;position:fixed;inset:calc(var(--mobile-app-top) + 65px) 0 var(--mobile-nav-height);z-index:57;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:#fff;background:#22252bd9}
+.MobileRecentEmpty>.material-symbols-outlined{font-size:43px;opacity:.7}
+@media(prefers-reduced-motion:reduce){.mobile-home .MobileSystemNav button,.mobile-home .MobileAppCard{animation:none!important;transition:none!important}}

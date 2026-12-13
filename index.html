@@ -8,6 +8,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Techtoby Corp</title>
     <link rel="shortcut icon" href="https://cdn.dummtoby.network/assets/100005.png" type="image/png">
+<link rel="manifest" href="/pwa/os.webmanifest">
+<link rel="apple-touch-icon" href="/pwa/os-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Techtoby OS">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="/pwa/install.css?v=1">
+<script src="/pwa/install.js?v=1" data-worker="/sw.js" data-app-name="Techtoby OS" defer></script>
     <style>
         :root {
             --glass-bg: rgba(255, 255, 255, 0.15);
@@ -729,6 +736,7 @@
         }
     </style>
     <link rel="stylesheet" href="data/desktop.css?v=1.95">
+<link rel="stylesheet" href="/data/mobile-shell.css?v=1">
 </head>
 <body>
     <div class="gridOverlay"></div>
@@ -766,11 +774,11 @@
         <label class="WinSearch"><span class="material-symbols-outlined" aria-hidden="true">search</span><input id="winSearchInput" placeholder="Search apps" aria-label="Search apps" autocomplete="off"></label>
         <div class="WinStartLabel">All apps</div>
         <div id="winAppList" class="WinAppList"></div>
-        <div class="WinStartFooter"><button id="winRestoreApps" type="button">Restore shortcuts</button><button id="winStartGuide" class="WinStartGuide" type="button">Getting Started</button></div>
+        <div class="WinStartFooter"><button id="winRestoreApps" type="button">Restore shortcuts</button><button class="WinStartGuide PwaInstall" data-pwa-install type="button">Install Techtoby OS</button><button id="winStartGuide" class="WinStartGuide" type="button">Getting Started</button></div>
     </section>
     <div id="winAnnouncement" class="WinSrOnly" role="status" aria-live="polite"></div>
 
-    <header class="MobileHomeHeader"><div class="MobileHomeBrand"><img src="https://cdn.dummtoby.network/assets/100005.png" alt=""><span>Techtoby Corp</span></div><button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help_outline</span></button></header>
+    <header class="MobileHomeHeader"><div class="MobileHomeBrand"><img src="https://cdn.dummtoby.network/assets/100005.png" alt=""><span>Techtoby Corp</span></div><div class="MobileHomeActions"><button class="PwaInstall IconInstall" data-pwa-install type="button" title="Install Techtoby OS" aria-label="Install Techtoby OS"><span class="material-symbols-outlined" aria-hidden="true">install_mobile</span></button><button id="mobileGuideButton" class="MobileGuideButton" type="button" aria-label="Getting Started" title="Getting Started"><span class="material-symbols-outlined" aria-hidden="true">help_outline</span></button></div></header>
 
     <!-- Reusable Modal Layout -->
     <div id="appModal" class="Modal">
@@ -827,7 +835,10 @@
                     /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
                 
                 let admin_allowed=false;try{admin_allowed=!!(await window.TechtobyAccount.adminRequest('status')).admin;}catch{}
-                data.apps.filter(app => (!app.admin||admin_allowed)&&(!is_mobile || app.mobile === true)).forEach(app => {
+                const mobile_apps=data.apps.filter(app => (!app.admin||admin_allowed)&&(!is_mobile || app.mobile === true));
+                window.TechtobyMobileCatalog=mobile_apps;
+                window.TechtobyMobileApps?.setApps(mobile_apps);
+                mobile_apps.forEach(app => {
                     const a = document.createElement('a');
                     a.href = app.path;
                     a.className = 'app-icon desktop-item';
@@ -866,18 +877,8 @@
                             e.preventDefault();
                         } else {
                             e.preventDefault();
-                            const loadingScreen = document.getElementById('loadingScreen');
-                            const loadingText = loadingScreen.querySelector('.loading-text');
-                            loadingText.textContent = `Opening ${app.long_name || app.name}...`;
-                            loadingScreen.classList.add('show');
-                            setTimeout(() => {
-                                try {
-                                    localStorage.setItem('techtobyLastOpenedApp', JSON.stringify({
-                                        name: app.long_name || app.name, path: app.path, icon: app.icon || '', openedAt: Date.now()
-                                    }));
-                                } catch (error) {}
-                                window.location.href = a.href;
-                            }, 500);
+                            if(window.TechtobyMobileApps)window.TechtobyMobileApps.open(app);
+                            else window.location.href=a.href;
                         }
                         
                         const allIcons = document.querySelectorAll('.app-icon');
@@ -1436,37 +1437,14 @@
     </script>
     <script src="data/windows.js?v=1.94"></script>
     <script src="data/desktop.js?v=2.0"></script>
+    <section id="mobile-recent-header" class="MobileRecentHeader" hidden aria-label="Recent apps"><div><strong>Recent apps</strong><span id="mobile-recent-count">0 open</span></div><button type="button" id="mobile-close-all"><span class="material-symbols-outlined">close</span> Close all</button></section>
+    <div id="mobile-recent-empty" class="MobileRecentEmpty" hidden><span class="material-symbols-outlined">select_window</span><strong>No open apps</strong><button type="button" id="mobile-recent-home">Go to home</button></div>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
-        <button type="button" data-mobile-nav="back" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
-        <button type="button" data-mobile-nav="home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 5l8 6.5V20H5v-8.5"/><path d="M9.5 20v-5h5v5"/></svg></button>
-        <button type="button" data-mobile-nav="apps" aria-label="Opened apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5"/><path d="M9 3h9a3 3 0 0 1 3 3v9"/></svg></button>
+        <button type="button" data-mobile-nav="back" aria-label="Back"><span class="material-symbols-outlined" aria-hidden="true">arrow_back_ios_new</span></button>
+        <button type="button" data-mobile-nav="settings" aria-label="App settings" hidden><span class="material-symbols-outlined" aria-hidden="true">settings</span></button>
+        <button type="button" data-mobile-nav="home" aria-label="Home"><span class="material-symbols-outlined" aria-hidden="true">home</span></button>
+        <button type="button" data-mobile-nav="apps" aria-label="Recent apps"><span class="material-symbols-outlined" aria-hidden="true">select_window</span><span class="MobileRecentBadge" hidden></span></button>
     </nav>
-    <script id="MobileSystemNavScript">
-        (() => {
-            if (window.location.hash === '#opened-apps') {
-                requestAnimationFrame(() => {
-                    let last_app = null;
-                    try { last_app = JSON.parse(localStorage.getItem('techtobyLastOpenedApp') || 'null'); } catch (error) {}
-                    if (last_app && last_app.name) {
-                        openModal('Opened apps', '<div style="display:flex;align-items:center;gap:12px;padding:8px 0;">' +
-                            (last_app.icon ? '<img src="' + last_app.icon + '" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover;">' : '') +
-                            '<div><strong>' + last_app.name + '</strong><div style="font-size:12px;opacity:.6;margin-top:3px;">Most recently opened</div></div></div>');
-                    } else openModal('Opened apps', '<p style="line-height:1.6;">No apps have been opened yet.</p>');
-                    history.replaceState(null, '', window.location.pathname + window.location.search);
-                });
-            }
-            const nav = document.querySelector('.MobileSystemNav');
-            if (!nav) return;
-            nav.addEventListener('click', (event) => {
-                const button = event.target.closest('[data-mobile-nav]');
-                if (!button) return;
-                const action = button.dataset.mobileNav;
-                if (action === 'back') {
-                    if (history.length > 1) history.back(); else window.location.href = './';
-                } else if (action === 'home') window.location.href = './';
-                else if (action === 'apps') window.location.href = './#opened-apps';
-            });
-        })();
-    </script>
+    <script src="/data/mobile-shell.js?v=1"></script>
 </body>
 </html>
