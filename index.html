@@ -737,7 +737,7 @@
     </style>
     <link rel="stylesheet" href="data/desktop.css?v=1.95">
 <link rel="stylesheet" href="/data/mobile-shell.css?v=1">
-<link rel="stylesheet" href="/data/onboarding.css?v=1">
+<link rel="stylesheet" href="/data/onboarding.css?v=2">
 <link rel="stylesheet" href="/data/viewport.css?v=1">
 <script src="/data/viewport.js?v=1"></script>
 </head>
@@ -805,17 +805,16 @@
 
     <!-- Welcome slides and interactive onboarding -->
     <dialog id="onboard-welcome" class="OnboardWelcome" aria-labelledby="onboard-title">
-        <div class="OnboardWelcomeHead"><span class="OnboardKicker">TECHTOBY OS</span><button type="button" class="OnboardTextButton" id="onboard-skip">Skip introduction</button></div>
+        <div class="OnboardWelcomeHead"><span class="OnboardWindowTitle"><img src="/pwa/os-180.png" alt="">Getting Started</span><button type="button" class="OnboardTextButton OnboardClose" id="onboard-skip" aria-label="Skip introduction" title="Skip introduction"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
+        <div class="OnboardWelcomeBody"><h2 id="onboard-title"></h2><p id="onboard-desc"></p></div>
         <div id="onboard-stage" class="OnboardStage"></div>
-        <div class="OnboardMotionBar"><span id="onboard-demo-label">Interface demonstration</span><button type="button" id="onboard-pause" aria-pressed="false" class="OnboardTextButton"><span class="material-symbols-outlined" aria-hidden="true">pause</span><span>Pause motion</span></button></div>
-        <div class="OnboardWelcomeBody"><div class="OnboardStep" id="onboard-slide-step"></div><h2 id="onboard-title"></h2><p id="onboard-desc"></p></div>
-        <div class="OnboardWelcomeFooter"><div id="onboard-dots" class="OnboardDots" aria-label="Welcome slides"></div><div class="OnboardButtons"><button type="button" id="onboard-prev" class="OnboardButton">Back</button><button type="button" id="onboard-next" class="OnboardButton primary">Next</button></div></div>
+        <div class="OnboardMotionBar"><span id="onboard-demo-label"></span><button type="button" id="onboard-pause" aria-pressed="false" class="OnboardTextButton"><span class="material-symbols-outlined" aria-hidden="true">pause</span><span>Pause</span></button></div>
+        <div class="OnboardWelcomeFooter"><div class="OnboardPagination"><span class="OnboardStep" id="onboard-slide-step"></span><div id="onboard-dots" class="OnboardDots" aria-label="Welcome slides"></div></div><div class="OnboardButtons"><button type="button" id="onboard-prev" class="OnboardButton">Back</button><button type="button" id="onboard-next" class="OnboardButton primary">Next</button></div></div>
     </dialog>
     <div id="onboard-tour" class="OnboardTour" data-onboarding-ui hidden>
         <div id="onboard-spotlight" class="OnboardSpotlight" aria-hidden="true" hidden></div>
         <section id="onboard-coach" class="OnboardCoach" aria-label="Interactive tutorial">
-            <div class="OnboardCoachHead"><span class="OnboardStep" id="onboard-tour-step">Tutorial</span><button type="button" class="OnboardTextButton" id="onboard-exit">Exit tutorial</button></div>
-            <div class="OnboardProgress" aria-hidden="true"><div id="onboard-progress"></div></div>
+            <div class="OnboardCoachHead"><span class="OnboardStep" id="onboard-tour-step">Tutorial</span><button type="button" class="OnboardTextButton OnboardClose" id="onboard-exit" aria-label="Exit tutorial" title="Exit tutorial"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
             <h2 id="onboard-tour-title"></h2><p id="onboard-tour-desc" aria-live="polite"></p>
             <div class="OnboardCoachFooter"><span id="onboard-tour-hint"></span><button type="button" class="OnboardButton" id="onboard-tour-skip">Skip step</button></div>
         </section>
@@ -1335,6 +1334,6 @@
         <button type="button" data-mobile-nav="apps" aria-label="Recent apps"><span class="material-symbols-outlined" aria-hidden="true">select_window</span><span class="MobileRecentBadge" hidden></span></button>
     </nav>
     <script src="/data/mobile-shell.js?v=2"></script>
-<script src="/data/onboarding.js?v=2"></script>
+<script src="/data/onboarding.js?v=3"></script>
 </body>
 </html>

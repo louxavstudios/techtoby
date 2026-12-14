@@ -30,10 +30,10 @@ function recentsDemo(){
 }
 function renderSlide(){
  if(!slides.length)return;
- const data=slides[slide_index];stage.replaceChildren();
- get('onboard-slide-step').textContent='Welcome · '+(slide_index+1)+' of '+slides.length;
+ const data=slides[slide_index];stage.replaceChildren();stage.classList.toggle('mobile-shot',mobile);
+ get('onboard-slide-step').textContent=(slide_index+1)+' / '+slides.length;
  get('onboard-title').textContent=data.title;get('onboard-desc').textContent=data.description;
- get('onboard-demo-label').textContent=data.demo?'Interface illustration':data.action||'Interface demonstration';
+ get('onboard-demo-label').textContent=data.demo?'Recent apps (illustration)':data.action||'';
  if(data.demo==='recents')stage.append(recentsDemo());
  else if(data.image){
    const shot=node('div','OnboardShot'),image=node('img');image.src=data.image;image.alt=data.alt||data.title;
@@ -45,14 +45,14 @@ function renderSlide(){
  }
  stage.classList.toggle('paused',paused);
  for(const [i,dot] of [...get('onboard-dots').children].entries())dot.setAttribute('aria-current',String(i===slide_index));
- get('onboard-prev').hidden=slide_index===0;get('onboard-next').textContent=slide_index===slides.length-1?'Start interactive tutorial':'Next';
+ get('onboard-prev').disabled=slide_index===0;get('onboard-next').textContent=slide_index===slides.length-1?'Start tutorial':'Next';
 }
 function openWelcome(){
  if(!slides.length){waiting=true;return;}
  endTour(false);slide_index=0;paused=false;updatePause();last_focus=document.activeElement;
  if(!welcome.open)welcome.showModal();renderSlide();get('onboard-next').focus({preventScroll:true});
 }
-function updatePause(){get('onboard-pause').setAttribute('aria-pressed',String(paused));get('onboard-pause').replaceChildren(symbol(paused?'play_arrow':'pause'),node('span','',paused?'Resume motion':'Pause motion'));stage.classList.toggle('paused',paused);}
+function updatePause(){get('onboard-pause').setAttribute('aria-pressed',String(paused));get('onboard-pause').replaceChildren(symbol(paused?'play_arrow':'pause'),node('span','',paused?'Play':'Pause'));stage.classList.toggle('paused',paused);}
 get('onboard-pause').onclick=()=>{paused=!paused;updatePause();};
 get('onboard-prev').onclick=()=>{if(slide_index>0){slide_index--;renderSlide();}};
 get('onboard-next').onclick=()=>{if(slide_index<slides.length-1){slide_index++;renderSlide();}else{welcome.close();startTour();}};
@@ -132,7 +132,7 @@ function position(target,no_dim=false){
 }
 function show(number,title,description,target,hint,skip='Skip step',no_dim=false){
  const total=mobile?6:5,key=[number,title,description,hint,skip].join('|');
- if(key!==last_content){last_content=key;get('onboard-tour-step').textContent='Tutorial · '+Math.min(number,total)+' of '+total;get('onboard-progress').style.width=Math.min(100,number/total*100)+'%';get('onboard-tour-title').textContent=title;get('onboard-tour-desc').textContent=description;get('onboard-tour-hint').textContent=hint;get('onboard-tour-skip').textContent=skip;}
+ if(key!==last_content){last_content=key;get('onboard-tour-step').textContent='Tutorial ('+Math.min(number,total)+'/'+total+')';get('onboard-tour-title').textContent=title;get('onboard-tour-desc').textContent=description;get('onboard-tour-hint').textContent=hint;get('onboard-tour-skip').textContent=skip;}
  position(target,no_dim);
 }
 function tick(){
@@ -203,7 +203,7 @@ function tick(){
        const help=dialog.ownerDocument.createElement('p');
        help.dataset.onboardingAccountHelp='true';
        help.textContent='Getting Started: use your own username and Techtoby password to log in, or choose Sign up to create an account. You can also close this form and continue as a guest.';
-       help.style.cssText='margin:8px 0 0;padding:8px 10px;border-radius:7px;background:#e8edf7;color:#354b83;font-size:12px;line-height:1.45;text-align:left';
+       help.style.cssText='margin:8px 0 0;padding:8px 0 0;border-top:1px solid #d5d6dc;color:#484950;font-size:12px;line-height:1.45;text-align:left';
        header.append(help);
        dialog.addEventListener('close',()=>help.remove(),{once:true});
      }
