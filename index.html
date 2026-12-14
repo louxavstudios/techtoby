@@ -737,6 +737,7 @@
     </style>
     <link rel="stylesheet" href="data/desktop.css?v=1.95">
 <link rel="stylesheet" href="/data/mobile-shell.css?v=1">
+<link rel="stylesheet" href="/data/onboarding.css?v=1">
 <link rel="stylesheet" href="/data/viewport.css?v=1">
 <script src="/data/viewport.js?v=1"></script>
 </head>
@@ -802,26 +803,22 @@
         <img src="https://cdn.dummtoby.network/assets/100002.png" alt="Welcome to Bloxburg" class="bloxburg-logo" style="pointer-events: auto; cursor: pointer; transition: transform 0.2s;">
     </a>
 
-    <!-- Get Started Guide -->
-    <div class="GuideOverlay" id="guideOverlay">
-        <div class="GuideCard">
-            <div id="guideImageArea"></div>
-            <div class="GuideDismiss">
-                <button class="GuideDismissBtn" id="guideDismissBtn">Don't show this again</button>
-            </div>
-            <div class="GuideBody">
-                <div class="GuideStepLabel" id="guideStepLabel">Step 1</div>
-                <div class="GuideTitle" id="guideTitle"></div>
-                <div class="GuideDesc" id="guideDesc"></div>
-            </div>
-            <div class="GuideFooter">
-                <div class="GuideDots" id="guideDots"></div>
-                <div class="GuideActions">
-                    <button class="GuideBtn" id="guidePrevBtn">Back</button>
-                    <button class="GuideBtn primary" id="guideNextBtn">Next</button>
-                </div>
-            </div>
-        </div>
+    <!-- Welcome slides and interactive onboarding -->
+    <dialog id="onboard-welcome" class="OnboardWelcome" aria-labelledby="onboard-title">
+        <div class="OnboardWelcomeHead"><span class="OnboardKicker">TECHTOBY OS</span><button type="button" class="OnboardTextButton" id="onboard-skip">Skip introduction</button></div>
+        <div id="onboard-stage" class="OnboardStage"></div>
+        <div class="OnboardMotionBar"><span id="onboard-demo-label">Interface demonstration</span><button type="button" id="onboard-pause" aria-pressed="false" class="OnboardTextButton"><span class="material-symbols-outlined" aria-hidden="true">pause</span><span>Pause motion</span></button></div>
+        <div class="OnboardWelcomeBody"><div class="OnboardStep" id="onboard-slide-step"></div><h2 id="onboard-title"></h2><p id="onboard-desc"></p></div>
+        <div class="OnboardWelcomeFooter"><div id="onboard-dots" class="OnboardDots" aria-label="Welcome slides"></div><div class="OnboardButtons"><button type="button" id="onboard-prev" class="OnboardButton">Back</button><button type="button" id="onboard-next" class="OnboardButton primary">Next</button></div></div>
+    </dialog>
+    <div id="onboard-tour" class="OnboardTour" data-onboarding-ui hidden>
+        <div id="onboard-spotlight" class="OnboardSpotlight" aria-hidden="true" hidden></div>
+        <section id="onboard-coach" class="OnboardCoach" aria-label="Interactive tutorial">
+            <div class="OnboardCoachHead"><span class="OnboardStep" id="onboard-tour-step">Tutorial</span><button type="button" class="OnboardTextButton" id="onboard-exit">Exit tutorial</button></div>
+            <div class="OnboardProgress" aria-hidden="true"><div id="onboard-progress"></div></div>
+            <h2 id="onboard-tour-title"></h2><p id="onboard-tour-desc" aria-live="polite"></p>
+            <div class="OnboardCoachFooter"><span id="onboard-tour-hint"></span><button type="button" class="OnboardButton" id="onboard-tour-skip">Skip step</button></div>
+        </section>
     </div>
 
     <script>
@@ -1323,122 +1320,12 @@
             }
         });
 
-        // ===== GET STARTED GUIDE =====
-        const GUIDE_DEVICE = document.documentElement.classList.contains('mobile-home') ? 'mobile' : 'desktop';
-        const GUIDE_DISMISSED_KEY = 'ttcGuideDismissedV2_' + GUIDE_DEVICE;
-
-        let guide_requested = false;
-        window.openGettingStarted = () => { guide_requested = true; };
-        (async function initGuide() {
-            const auto_show = localStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true' && sessionStorage.getItem(GUIDE_DISMISSED_KEY) !== 'true';
-            try {
-                const res = await fetch('data/guide.json?v=1.95');
-                if (!res.ok) return;
-                const guide = await res.json();
-                const steps = guide[GUIDE_DEVICE] || guide.steps;
-                if (!steps || steps.length === 0) return;
-
-                let currentStep = 0;
-                const overlay = document.getElementById('guideOverlay');
-                const imageArea = document.getElementById('guideImageArea');
-                const stepLabel = document.getElementById('guideStepLabel');
-                const titleEl = document.getElementById('guideTitle');
-                const descEl = document.getElementById('guideDesc');
-                const dotsEl = document.getElementById('guideDots');
-                const prevBtn = document.getElementById('guidePrevBtn');
-                const nextBtn = document.getElementById('guideNextBtn');
-                const dismissBtn = document.getElementById('guideDismissBtn');
-
-                // Build dots
-                steps.forEach((_, i) => {
-                    const dot = document.createElement('button');
-                    dot.type = 'button';
-                    dot.setAttribute('aria-label', 'Go to step ' + (i + 1));
-                    dot.className = 'GuideDot';
-                    dot.addEventListener('click', () => { currentStep = i; renderStep(); });
-                    dotsEl.appendChild(dot);
-                });
-
-                function renderStep() {
-                    const step = steps[currentStep];
-                    stepLabel.textContent = step.label || ('Step ' + (currentStep + 1) + ' of ' + steps.length);
-                    titleEl.textContent = step.title || '';
-                    descEl.textContent = step.description || '';
-
-                    // Video, image, or icon
-                    if (step.video) {
-                        const url = step.video;
-                        let ytId = null;
-                        const ytMatch = url.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|embed\/))([\w-]{11})/);
-                        if (ytMatch) ytId = ytMatch[1];
-                        if (ytId) {
-                            imageArea.innerHTML = '<iframe class="GuideIframe" src="https://www.youtube.com/embed/' + ytId + '?autoplay=1&loop=1&mute=1&playlist=' + ytId + '&controls=0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>';
-                        } else {
-                            imageArea.innerHTML = '<video class="GuideVideo" src="' + url + '" autoplay loop muted playsinline></video>';
-                        }
-                    } else if (step.image) {
-                        imageArea.replaceChildren();
-                        const image = document.createElement('img');
-                        image.className = 'GuideImage'; image.src = step.image; image.alt = step.alt || step.title || '';
-                        imageArea.appendChild(image);
-                    } else if (step.icon) {
-                        imageArea.innerHTML = '<div class="GuideImagePlaceholder">' + step.icon + '</div>';
-                    } else {
-                        imageArea.innerHTML = '';
-                    }
-
-                    // Dots
-                    dotsEl.querySelectorAll('.GuideDot').forEach((d, i) => {
-                        d.classList.toggle('active', i === currentStep);
-                    });
-
-                    // Buttons
-                    prevBtn.style.display = currentStep === 0 ? 'none' : 'inline-block';
-                    if (currentStep === steps.length - 1) {
-                        nextBtn.textContent = 'Get Started';
-                    } else {
-                        nextBtn.textContent = 'Next';
-                    }
-                }
-
-                prevBtn.addEventListener('click', () => {
-                    if (currentStep > 0) { currentStep--; renderStep(); }
-                });
-
-                nextBtn.addEventListener('click', () => {
-                    if (currentStep < steps.length - 1) { currentStep++; renderStep(); }
-                    else {
-                        sessionStorage.setItem(GUIDE_DISMISSED_KEY, 'true');
-                        closeGuide();
-                    }
-                });
-
-                dismissBtn.addEventListener('click', () => {
-                    localStorage.setItem(GUIDE_DISMISSED_KEY, 'true');
-                    closeGuide();
-                });
-
-                overlay.addEventListener('click', (e) => {
-                    if (e.target === overlay) closeGuide();
-                });
-
-                function closeGuide() {
-                    overlay.classList.remove('show');
-                }
-
-                window.openGettingStarted = () => { currentStep = 0; renderStep(); overlay.classList.add('show'); };
-                renderStep();
-                if (location.hash === '#getting-started') { window.openGettingStarted(); history.replaceState(null,'',location.pathname+location.search); }
-                else if (guide_requested) window.openGettingStarted();
-                else if (auto_show) setTimeout(() => overlay.classList.add('show'), 400);
-            } catch (e) {
-                // guide.json not found or empty — silently skip
-            }
-        })();
+        // The onboarding module below owns the Getting Started experience.
+        window.openGettingStarted=()=>{window.techtobyGuideRequested=true;};
 
     </script>
     <script src="data/windows.js?v=1.94"></script>
-    <script src="data/desktop.js?v=2.0"></script>
+    <script src="data/desktop.js?v=2.1"></script>
     <section id="mobile-recent-header" class="MobileRecentHeader" hidden aria-label="Recent apps"><div><strong>Recent apps</strong><span id="mobile-recent-count">0 open</span></div><button type="button" id="mobile-close-all"><span class="material-symbols-outlined">close</span> Close all</button></section>
     <div id="mobile-recent-empty" class="MobileRecentEmpty" hidden><span class="material-symbols-outlined">select_window</span><strong>No open apps</strong><button type="button" id="mobile-recent-home">Go to home</button></div>
     <nav class="MobileSystemNav" aria-label="Mobile navigation">
@@ -1447,6 +1334,7 @@
         <button type="button" data-mobile-nav="home" aria-label="Home"><span class="material-symbols-outlined" aria-hidden="true">home</span></button>
         <button type="button" data-mobile-nav="apps" aria-label="Recent apps"><span class="material-symbols-outlined" aria-hidden="true">select_window</span><span class="MobileRecentBadge" hidden></span></button>
     </nav>
-    <script src="/data/mobile-shell.js?v=1"></script>
+    <script src="/data/mobile-shell.js?v=2"></script>
+<script src="/data/onboarding.js?v=1"></script>
 </body>
 </html>

@@ -1,0 +1,55 @@
+
+/* Welcome screenshots and interactive, non-blocking coach marks. */
+.OnboardWelcome[hidden],.OnboardTour[hidden],.OnboardSpotlight[hidden]{display:none!important}
+.OnboardWelcome{box-sizing:border-box;width:min(690px,calc(100% - 30px));max-width:none;max-height:calc(100dvh - 30px - env(safe-area-inset-top) - env(safe-area-inset-bottom));margin:auto;padding:0;border:1px solid #d8dce5;border-radius:18px;background:#f8f9fc;color:#202735;box-shadow:0 24px 80px #11182755;overflow:auto;font:14px system-ui,sans-serif;overscroll-behavior:contain}
+.OnboardWelcome[open]{animation:onboardIn .28s cubic-bezier(.2,.75,.25,1) both}
+.OnboardWelcome::backdrop{background:#151b29a0;backdrop-filter:blur(8px)}
+@keyframes onboardIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.OnboardWelcomeHead,.OnboardMotionBar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 18px}
+.OnboardKicker{font-size:11px;font-weight:750;letter-spacing:.11em;color:#55647a}
+.OnboardTextButton{border:0;background:transparent;color:#59677c;cursor:pointer;padding:7px 4px;font:600 12px system-ui,sans-serif;display:inline-flex;align-items:center;gap:4px;min-height:35px}
+.OnboardTextButton:hover{color:#254677}.OnboardTextButton .material-symbols-outlined{font-size:18px}
+.OnboardStage{height:clamp(150px,37vh,355px);margin:0 16px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid #d7dce5;border-radius:11px;background:radial-gradient(ellipse at 50% 30%,#e5e9f2,#cbd2de);isolation:isolate}
+.OnboardShot{position:relative;max-width:100%;max-height:100%;width:var(--shot-width);height:var(--shot-height);overflow:visible;box-shadow:0 5px 22px #26334535;transform-origin:var(--target-x) var(--target-y);animation:onboardZoom 5.2s ease-in-out infinite}
+.OnboardShot img{display:block;width:100%;height:100%;object-fit:contain;border-radius:4px}
+.OnboardCursor{position:absolute;left:var(--target-x);top:var(--target-y);width:22px;height:26px;transform:translate(-2px,-2px);filter:drop-shadow(0 2px 2px #0005);animation:onboardCursor 5.2s ease-in-out infinite;pointer-events:none}
+.OnboardCursor svg{display:block;width:100%;height:100%;overflow:visible}
+.OnboardClick{position:absolute;left:var(--target-x);top:var(--target-y);width:30px;height:30px;border:2px solid #547cbe;border-radius:50%;background:#b7d1ff22;transform:translate(-50%,-50%) scale(.3);opacity:0;animation:onboardClick 5.2s ease-out infinite;pointer-events:none}
+.OnboardTap{border-radius:50%;width:25px;height:25px;background:#fff9;border:2px solid #fff;transform:translate(-50%,-50%);box-shadow:0 0 0 1px #4f6fa8}
+@keyframes onboardZoom{0%,10%,100%{transform:scale(1)}35%,76%{transform:scale(var(--zoom,1.4))}}
+@keyframes onboardCursor{0%,10%{left:var(--from-x);top:var(--from-y);opacity:0}18%{opacity:1}40%,78%{left:var(--target-x);top:var(--target-y);opacity:1}94%,100%{opacity:0}}
+@keyframes onboardClick{0%,45%,64%,100%{opacity:0;transform:translate(-50%,-50%) scale(.3)}47%,66%{opacity:.9;transform:translate(-50%,-50%) scale(.5)}59%,79%{opacity:0;transform:translate(-50%,-50%) scale(1.8)}}
+.OnboardStage.paused *{animation-play-state:paused!important}
+.OnboardMotionBar{padding:2px 18px;color:#687487;font-size:11px}
+.OnboardWelcomeBody{padding:7px 20px 14px;display:grid;gap:7px}
+.OnboardStep{font-size:11px;font-weight:750;letter-spacing:.055em;text-transform:uppercase;color:#365a91}
+.OnboardWelcome h2,.OnboardCoach h2{margin:0;font-size:23px;line-height:1.2;letter-spacing:-.025em;color:#202735}
+.OnboardWelcome p,.OnboardCoach p{margin:0;color:#4b586d;line-height:1.55;font-size:14px}
+.OnboardWelcomeFooter{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 20px 18px}
+.OnboardDots{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.OnboardDots button{border:0;border-radius:9px;width:9px;height:9px;padding:0;background:#c4ccd8;cursor:pointer;transition:width .18s}
+.OnboardDots button[aria-current=true]{width:23px;background:#365a91}
+.OnboardButtons{display:flex;gap:7px;align-items:center}
+.OnboardButton{font:600 13px system-ui,sans-serif;border:1px solid #c9d2e0;border-radius:8px;padding:8px 13px;min-height:40px;background:#fff;color:#263345;cursor:pointer;white-space:nowrap}
+.OnboardButton.primary{background:#365a91;border-color:#365a91;color:white}.OnboardButton:hover{filter:brightness(.95)}
+.OnboardWelcome button:focus-visible,.OnboardCoach button:focus-visible{outline:2px solid #5279ad;outline-offset:2px}
+.OnboardRecentsDemo{position:relative;height:94%;aspect-ratio:390/740;overflow:hidden;background:#22252b;color:#fff;border:2px solid #3b414d;border-radius:15px;box-shadow:0 6px 20px #20273550;display:flex;flex-direction:column}
+.OnboardRecentsDemo .DemoHead{font-size:11px;padding:8px 9px;display:flex;justify-content:space-between;align-items:center;font-weight:650}
+.OnboardRecentsDemo .DemoCards{flex:1;display:flex;align-items:center;gap:7px;min-height:0;padding:0 10px;animation:demoSwipe 5.2s ease-in-out infinite}
+.OnboardRecentsDemo .DemoCard{flex:0 0 89%;height:88%;min-height:0;overflow:hidden;border-radius:8px;background:#f8f9fb;color:#202735;box-shadow:0 2px 8px #0006}
+.OnboardRecentsDemo .DemoCard strong{display:flex;align-items:center;gap:4px;padding:5px 6px;font-size:10px}.DemoCard strong .material-symbols-outlined{font-size:12px}
+.OnboardRecentsDemo .DemoCard img{width:100%;height:calc(100% - 23px);object-fit:cover;object-position:top}
+.OnboardRecentsDemo .DemoNav{display:flex;align-items:center;justify-content:space-around;padding:7px;background:#22252b}.DemoNav .material-symbols-outlined{font-size:17px}
+.OnboardRecentsDemo .DemoNav .DemoActive{animation:demoNav 5.2s ease-in-out infinite}
+@keyframes demoSwipe{0%,28%,100%{transform:translateX(0)}51%,78%{transform:translateX(-52%)}}
+@keyframes demoNav{0%,12%,100%{opacity:1}20%,30%{opacity:.45}}
+.OnboardTour{position:fixed;inset:0;z-index:2147483000;pointer-events:none;font:14px system-ui,sans-serif}
+.OnboardSpotlight{position:absolute;border:2px solid #86b4fa;border-radius:9px;box-shadow:0 0 0 4px #86b4fa38,0 0 0 9999px #0b122b50;pointer-events:none;transition:left .15s,top .15s,width .15s,height .15s}
+.OnboardCoach{position:absolute;pointer-events:auto;width:min(340px,calc(100vw - 20px));padding:14px;border:1px solid #d1d9e6;border-radius:12px;background:#f8f9fc;color:#202735;box-shadow:0 8px 26px #20273540;display:grid;gap:8px;max-height:calc(100dvh - 18px);overflow:auto}
+.OnboardCoachHead,.OnboardCoachFooter{display:flex;justify-content:space-between;gap:8px;align-items:center}.OnboardCoachHead .OnboardTextButton{min-height:26px;padding:3px 0}
+.OnboardCoach h2{font-size:18px}.OnboardCoach p{font-size:13px}
+.OnboardCoachFooter>span{font-size:11px;color:#657080;line-height:1.4;min-width:0}
+.OnboardProgress{height:3px;background:#e2e7ef;border-radius:6px;overflow:hidden}.OnboardProgress>div{height:100%;background:#365a91;border-radius:6px;transition:width .2s}
+.OnboardCoach .OnboardButton{min-height:35px;font-size:12px}
+@media(max-width:768px){.OnboardWelcome{width:calc(100% - 18px);max-height:calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border-radius:14px}.OnboardStage{height:clamp(140px,37dvh,330px);margin:0 10px}.OnboardWelcomeHead,.OnboardMotionBar{padding-inline:12px}.OnboardWelcomeBody{padding:8px 14px 12px}.OnboardWelcome h2{font-size:20px}.OnboardWelcome p{font-size:13px}.OnboardWelcomeFooter{padding:0 14px 14px}.OnboardButton{min-height:44px;padding:8px 11px}.OnboardCoach{padding:11px;gap:6px;width:min(340px,calc(100vw - 16px))}.OnboardCoach .OnboardButton{min-height:40px}.OnboardCoach h2{font-size:17px}}
+@media(prefers-reduced-motion:reduce){.OnboardWelcome[open],.OnboardShot,.OnboardCursor,.OnboardClick,.OnboardRecentsDemo .DemoCards,.OnboardRecentsDemo .DemoActive{animation:none!important}.OnboardSpotlight,.OnboardDots button,.OnboardProgress>div{transition:none!important}.OnboardClick{opacity:.7;transform:translate(-50%,-50%) scale(1)}}

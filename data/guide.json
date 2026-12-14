@@ -1,48 +1,121 @@
 {
-    "desktop": [
-        {
-            "title": "Welcome to your desktop",
-            "image": "data/guide/desktop.webp",
-            "alt": "Desktop home screen with application shortcuts and bottom taskbar",
-            "description": "All installed apps appear by default. Double-click an icon to open its window, drag shortcuts around the desktop, or drag a selection rectangle to select several. Place anywhere is enabled by default and can be changed in Settings → Operating System."
-        },
-        {
-            "title": "Open the Start menu",
-            "image": "data/guide/start.webp",
-            "alt": "Start menu with app shortcut context menu",
-            "description": "Click the Techtoby icon at the bottom left. Search or browse all installed apps. Right-click an app and select Add to desktop or Remove from desktop. You can also open this menu with Shift+F10. Removing a shortcut does not uninstall the app."
-        },
-        {
-            "title": "Use the taskbar",
-            "image": "data/guide/taskbar.webp",
-            "alt": "Taskbar with Start, Mail, Stock Market and Settings",
-            "description": "Open Mail, Stock Market or Settings from the taskbar. Running apps also appear here; click an active app to minimize it or click a minimized app to restore it. Windows can be dragged, resized and maximized. Drag a title bar to the top edge to maximize, or to either side to snap into half the desktop. Drag a maximized or snapped window down to restore it."
-        },
-        {
-            "title": "Your account and data",
-            "image": "data/guide/settings-desktop.webp",
-            "description": "Open Settings to sign in or create a Techtoby account. App data automatically synchronizes across devices while signed in. You can also export or import your data in Settings. Change your wallpaper from Operating System settings.",
-            "alt": "Settings Account tab"
-        }
-    ],
-    "mobile": [
-        {
-            "title": "Welcome to your home screen",
-            "image": "data/guide/mobile.webp",
-            "alt": "Mobile home screen with six app icons and bottom navigation",
-            "description": "Tap an icon to open an app. Only mobile-compatible apps appear on your home screen. Tap the help button at the top to reopen this guide."
-        },
-        {
-            "title": "Navigate your apps",
-            "image": "data/guide/mobile-navigation.webp",
-            "description": "Use the bottom navigation buttons to go back, return home or see the most recently opened app.",
-            "alt": "Mobile bottom navigation and recent app panel"
-        },
-        {
-            "title": "Your account and data",
-            "image": "data/guide/settings-mobile.webp",
-            "description": "Tap Settings to log in or create a Techtoby account. Your app data synchronizes automatically while signed in. Settings also provides data export and import.",
-            "alt": "Mobile Settings Account tab"
-        }
-    ]
+  "desktop": [
+    {
+      "title": "Welcome to Techtoby OS",
+      "image": "data/guide/desktop.webp",
+      "alt": "Techtoby desktop with app shortcuts",
+      "description": "Double-click an app to open it in a window. Arrange your shortcuts and keep several apps open while you work.",
+      "width": 1100,
+      "height": 680,
+      "focus": [
+        15,
+        36
+      ],
+      "from": [
+        40,
+        22
+      ],
+      "zoom": 1.4,
+      "action": "Open an app · double-click"
+    },
+    {
+      "title": "Make the desktop yours",
+      "image": "data/guide/start.webp",
+      "alt": "Start menu with the Mail shortcut context menu",
+      "description": "Open Start, search for an app and right-click it to add or remove its desktop shortcut. This never uninstalls the app.",
+      "width": 1000,
+      "height": 700,
+      "focus": [
+        15,
+        77
+      ],
+      "from": [
+        39,
+        44
+      ],
+      "zoom": 1.48,
+      "action": "Right-click · manage shortcut"
+    },
+    {
+      "title": "Switch between windows",
+      "image": "data/guide/taskbar.webp",
+      "alt": "Taskbar with Mail, Stock Market and Settings",
+      "description": "Use the taskbar to open, minimize or restore your apps. Drag a window by its title bar, resize it, or snap it to a screen edge.",
+      "width": 1100,
+      "height": 130,
+      "focus": [
+        7.2,
+        81
+      ],
+      "from": [
+        30,
+        65
+      ],
+      "zoom": 1.35,
+      "action": "Click · switch apps"
+    },
+    {
+      "title": "Connect your account",
+      "image": "data/guide/settings-desktop.webp",
+      "alt": "Account settings with Log in and Sign up buttons",
+      "description": "Open Settings → Account to log in or create a Techtoby account. Your app data syncs across devices when signed in.",
+      "width": 980,
+      "height": 600,
+      "focus": [
+        83,
+        19
+      ],
+      "from": [
+        56,
+        40
+      ],
+      "zoom": 1.6,
+      "action": "Click · log in or sign up"
+    }
+  ],
+  "mobile": [
+    {
+      "title": "Welcome to Techtoby OS",
+      "image": "data/guide/mobile.webp",
+      "alt": "Mobile launcher with app icons",
+      "description": "Tap an app to open it. Your compatible apps are organized on the home screen, and you can reopen Getting Started from the help button.",
+      "width": 390,
+      "height": 844,
+      "focus": [
+        50,
+        26
+      ],
+      "from": [
+        25,
+        48
+      ],
+      "zoom": 1.35,
+      "action": "Tap · open an app"
+    },
+    {
+      "title": "Switch apps without losing your place",
+      "demo": "recents",
+      "alt": "Illustration of the Android-style recent apps screen",
+      "description": "Home keeps your apps open. Tap Recent apps to browse live previews, swipe between cards and tap one to resume. Close a card only when you're done.",
+      "action": "Tap · recent apps"
+    },
+    {
+      "title": "Connect your account",
+      "image": "data/guide/settings-mobile.webp",
+      "alt": "Mobile Account settings with Log in and Sign up buttons",
+      "description": "Open Settings → Account to log in or sign up. Your app data syncs across devices when signed in.",
+      "width": 390,
+      "height": 844,
+      "focus": [
+        30,
+        16.5
+      ],
+      "from": [
+        55,
+        40
+      ],
+      "zoom": 1.5,
+      "action": "Tap · log in or sign up"
+    }
+  ]
 }

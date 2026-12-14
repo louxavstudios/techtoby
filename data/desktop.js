@@ -164,6 +164,13 @@
         if(visible)hidden.delete(app.name);else{hidden.add(app.name);selected.delete(app.name);}
         save(key,[...hidden]);renderDesktop();renderStart(focus?app.name:null);announcement.textContent=appName(app)+(visible?' added to desktop.':' removed from desktop.');
     }
+    // Narrow, local-only helpers used to restore the tutorial's practice shortcut.
+    window.TechtobyDesktopTutorial={
+        ready:()=>apps.some(app=>app.name==='mail'),
+        shortcutVisible:id=>apps.some(app=>app.name===id)&&!hidden.has(id),
+        restoreShortcut:id=>{const app=apps.find(item=>item.name===id);if(app&&hidden.has(id))toggleShortcut(app,true);},
+        closeMenus:()=>{closeContext();closeStart();}
+    };
     window.TechtobyOpenAppPath=path=>{const url=new URL(path,location.href);if(url.origin!==location.origin)return false;const app=apps.find(a=>{const target=new URL(a.path,location.href);return target.pathname===url.pathname||target.pathname+'index.html'===url.pathname;});if(!app)return false;window.TechtobyWindows.open(app,appName(app));return true;};
     function renderPins(){
         const windows=window.TechtobyWindows.list();pins.replaceChildren();running.replaceChildren();
@@ -180,7 +187,7 @@
     start_button.addEventListener('click',()=>menu.hidden?openStart():closeStart(true));
     search.addEventListener('input',()=>{closeContext();renderStart();});
     search.addEventListener('keydown',event=>{if(event.key==='Enter'){const first=list.querySelector('a');if(first){event.preventDefault();first.click();}}});
-    document.addEventListener('pointerdown',event=>{if(!menu.contains(event.target)&&!start_button.contains(event.target)&&!context.contains(event.target))closeStart();if(!context.contains(event.target))closeContext();});
+    document.addEventListener('pointerdown',event=>{if(event.target.closest?.('[data-onboarding-ui]'))return;if(!menu.contains(event.target)&&!start_button.contains(event.target)&&!context.contains(event.target))closeStart();if(!context.contains(event.target))closeContext();});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){if(!context.hidden){closeContext(true);event.preventDefault();}else if(!menu.hidden)closeStart(true);else{selected.clear();paintSelection();}}});
     document.getElementById('winRestoreApps').onclick=restoreShortcuts;
     document.getElementById('winStartGuide').onclick=guide;

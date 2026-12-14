@@ -35,7 +35,7 @@ function open(app){
  if(!app||app.mobile!==true)return null;
  const existing=records.get(app.name);if(existing){focus(existing);return existing;}
  const url=new URL(app.path,location.origin+'/');if(url.origin!==location.origin)return null;
- const element=document.createElement('article');element.className='MobileAppCard';element.setAttribute('aria-label',title(app));
+ const element=document.createElement('article');element.className='MobileAppCard';element.dataset.windowId=app.name;element.setAttribute('aria-label',title(app));
  const header=document.createElement('header');header.className='MobileAppCardHeader';
  const image=document.createElement('img');image.src=app.icon||'';image.alt='';
  const name=document.createElement('strong');name.textContent=title(app);header.append(image,name,button('Close '+title(app),'close',()=>close(app.name)));
