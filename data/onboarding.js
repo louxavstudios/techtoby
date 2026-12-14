@@ -73,12 +73,12 @@ const mobileIcon=id=>get('desktop').querySelector('[data-app-id="'+id+'"]');
 const mobileNav=action=>document.querySelector('.MobileSystemNav [data-mobile-nav="'+action+'"]');
 function setStep(next){step=next;last_content='';tick();}
 function restorePractice(){
- if(practice_removed&&original_visible===true)desktop_api()?.restoreShortcut('mail');
+ if(original_visible===true&&desktop_api()?.ready()&&!desktop_api().shortcutVisible('mail'))desktop_api().restoreShortcut('mail');
  practice_removed=false;
 }
 function endTour(save=true){
  if(timer!==null){clearInterval(timer);timer=null;}
- restorePractice();step=null;tour.hidden=true;spot.hidden=true;last_content='';
+ restorePractice();step=null;tour.hidden=true;spot.hidden=true;last_content='';original_visible=null;
  if(save)remember();
 }
 function startTour(){
@@ -197,10 +197,18 @@ function tick(){
      show(mobile?6:5,'Log in or sign up','Choose Log in if you have a Techtoby account, or Sign up to create one. Your data will synchronize when signed in.',guest,'Choose either account action','Skip for now');return;
    }
    if(step==='auth'){
-     // The real form is in an iframe; avoid shading or covering its inputs.
-     // Remember completion now so a successful sign-in and its page reload do not restart the guide.
-     remember();endTour(false);
-     return;
+     // Place guidance inside the actual account dialog, without covering form fields or reading credentials.
+     const dialog=appEl('settings','#accountDialog'),header=dialog?.querySelector('.AccountDialogHeader');
+     if(header&&!dialog.querySelector('[data-onboarding-account-help]')){
+       const help=dialog.ownerDocument.createElement('p');
+       help.dataset.onboardingAccountHelp='true';
+       help.textContent='Getting Started: use your own username and Techtoby password to log in, or choose Sign up to create an account. You can also close this form and continue as a guest.';
+       help.style.cssText='margin:8px 0 0;padding:8px 10px;border-radius:7px;background:#e8edf7;color:#354b83;font-size:12px;line-height:1.45;text-align:left';
+       header.append(help);
+       dialog.addEventListener('close',()=>help.remove(),{once:true});
+     }
+     // Record completion before sign-in can reload the shell.
+     remember();endTour(false);return;
    }
    if(step==='done'){
      show(mobile?6:5,'You are ready to go',window.TechtobyAccount?.current()?'Your account is connected. You can manage it in Settings and return to Getting Started any time.':'You can connect an account later in Settings. Reopen Getting Started any time.',null,'Tutorial complete','Finish',true);
