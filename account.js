@@ -783,7 +783,7 @@
         const global_style=document.createElement('link');global_style.rel='stylesheet';global_style.href=new URL('data/system.css?v=1.93',base).href;document.head.appendChild(global_style);
         const global_script=document.createElement('script');global_script.src=new URL('data/system.js?v=1.93',base).href;global_script.async=false;document.head.appendChild(global_script);
         const script = document.createElement('script');
-        script.src = new URL('mail/notifications.js', document.currentScript.src).href;
+        script.src = new URL('mail/notifications.js?v=2', document.currentScript.src).href;
         script.async = true;
         document.head.append(script);
     }

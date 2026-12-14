@@ -90,7 +90,7 @@
     function start(){
         title = document.title;
         const style=document.createElement('style');
-        style.textContent='[data-app-id="mail"].MailUnread .icon-img{position:relative}[data-app-id="mail"].MailUnread .icon-img::after{content:"";position:absolute;right:2px;top:2px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#dc2626;z-index:4;pointer-events:none}';
+        style.textContent="[data-app-id=\"mail\"].MailUnread .icon-img{\n    position:relative;\n    overflow:visible;\n}\n[data-app-id=\"mail\"].MailUnread .icon-img img{\n    border-radius:inherit;\n}\n[data-app-id=\"mail\"].MailUnread .icon-img::after{\n    content:\"\";\n    position:absolute;\n    box-sizing:border-box;\n    top:0;\n    right:0;\n    width:14px;\n    height:14px;\n    transform:translate(35%,-35%);\n    border:2px solid white;\n    border-radius:50%;\n    background:#dc2626;\n    z-index:4;\n    pointer-events:none;\n}\n.WinPinned [data-app-id=\"mail\"].MailUnread .icon-img::after,\n.WinAppRow [data-app-id=\"mail\"].MailUnread .icon-img::after{\n    width:10px;\n    height:10px;\n    border-width:1.5px;\n}\n.mobile-home [data-app-id=\"mail\"].MailUnread .icon-img::after{\n    width:16px;\n    height:16px;\n}";
         document.head.append(style);
         // The home screen loads its icons asynchronously.
         new MutationObserver(records=>{
